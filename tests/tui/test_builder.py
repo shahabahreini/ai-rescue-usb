@@ -32,7 +32,7 @@ async def test_the_offline_preset_shows_the_model_fields(app):
     async with app.run_test(size=(120, 36)) as pilot:
         await pilot.press("enter", "down", "down", "enter")
         await pilot.pause()
-        assert app.config.model == "ah-mechanic-4b"
+        assert app.config.model == "tmax-4b"
         assert app.query_one("#field-model_location", Field).display
         assert not app.query_one("#field-custom_model-source", Field).display
 

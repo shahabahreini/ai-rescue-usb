@@ -128,5 +128,5 @@ def test_bad_files_give_a_clear_error(text):
 def test_sizes_match_the_published_estimates():
     assert estimate_iso_size(load_preset("minimal")) == pytest.approx(1.35 * GB, rel=0.03)
     assert estimate_iso_size(load_preset("standard")) == pytest.approx(1.55 * GB, rel=0.03)
-    assert estimate_iso_size(load_preset("offline")) == pytest.approx(4.3 * GB, rel=0.03)
+    assert estimate_iso_size(load_preset("offline")) == pytest.approx(4.15 * GB, rel=0.03)
     assert smallest_stick(load_preset("offline")) == 8

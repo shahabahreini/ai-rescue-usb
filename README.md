@@ -31,7 +31,7 @@ uv run rescue-build run out/<image>.iso            # try it in a virtual machine
 | --- | --- | --- |
 | `minimal` | Rescue tools and diagnosis, no AI | about 1.4 GB |
 | `standard` | Codex and OpenCode; Claude Code downloads after boot | about 1.6 GB |
-| `offline` | OpenCode with a local model, needs no network | about 4.3 GB |
+| `offline` | OpenCode with a local model, needs no network | about 4.2 GB |
 
 ## Use it
 

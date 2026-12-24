@@ -56,7 +56,7 @@ def _check(args: argparse.Namespace) -> int:
     for problem in problems:
         print(f"{problem.field}: {problem.message}", file=sys.stderr)
     size = estimate_iso_size(config) / GB
-    print(f"About {size:.2f} GB, needs a {smallest_stick(config)} GB stick")
+    print(f"About {size:.2f} GB, needs a stick of {smallest_stick(config)} GB or more")
     return 1 if problems else 0
 
 
