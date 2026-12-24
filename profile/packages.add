@@ -1,7 +1,10 @@
 # Added to releng's package list. One name per line.
 btop
 dmidecode
+lz4
 networkmanager
+ntfsprogs
 python
 python-textual
 qrencode
+rpm-tools

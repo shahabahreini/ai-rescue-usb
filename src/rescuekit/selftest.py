@@ -178,7 +178,9 @@ def check_repair(scenario: dict[str, Any]) -> str:
 
 
 def check_boot_repair(scenario: dict[str, Any]) -> str:
-    return check_boot_faults(scenario.get("boot_faults", []), _approve)
+    return check_boot_faults(
+        scenario.get("boot_faults", []), _approve, scenario.get("boot_passphrase", "")
+    )
 
 
 def check_storage(scenario: dict[str, Any]) -> str:

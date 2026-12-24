@@ -101,3 +101,18 @@ def test_build_output_becomes_stages_and_progress(tmp_path):
     assert stages == [Stage.PROFILE, Stage.PACKAGES, Stage.COMPRESS]
     assert fractions == [0.25, 0.25, 0.3]
     assert len(log) == 4
+
+
+def test_every_boot_fault_can_be_made():
+    from rescuebuild.project import project_root
+    from rescuebuild.vm.boot_faults import FAULTS
+
+    source = (project_root() / "container/boot_fixtures.py").read_text()
+    for modes in FAULTS.values():
+        for faults in modes.values():
+            assert len({fault.name for fault in faults}) == len(faults)
+            for fault in faults:
+                system, _, name = fault.name.rpartition(".")
+                assert f'"{name}":' in source
+                assert not system or f'"{system}":' in source
+                assert fault.is_healthy or fault.repairs

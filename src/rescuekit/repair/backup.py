@@ -89,6 +89,15 @@ def _backup_firmware_entries(folder: Path) -> list[Path]:
     return [path]
 
 
+def _listing(folder: Path) -> str:
+    """Names, sizes and times. If they are the same, so are the files."""
+    lines = []
+    for path in sorted(folder.rglob("*")):
+        info = path.lstat()
+        lines.append(f"{info.st_mode:o} {info.st_size} {info.st_mtime_ns} {path}")
+    return "\n".join(lines) or "(empty)"
+
+
 def backup_system_files(root: Path, folder: Path) -> list[Path]:
     """/etc and /boot of the system that is about to be changed."""
     made = []
@@ -104,6 +113,22 @@ def backup_system_files(root: Path, folder: Path) -> list[Path]:
         if shutil.disk_usage(folder).free < size + _RESERVE:
             raise RescueError(f"There is not enough free space to back up /{name}.")
         target = folder / f"{name}.tar.gz"
+        listing = _listing(source)
+        same = next(
+            (
+                path
+                for path in folder.parent.glob(f"*/{name}.list")
+                if path.read_text(encoding="utf-8") == listing
+            ),
+            None,
+        )
+        (folder / f"{name}.list").write_text(listing, encoding="utf-8")
+        if same:
+            # Kernels are large and backups can be in RAM, so nothing is stored twice.
+            note = folder / f"{name}.unchanged-since.txt"
+            note.write_text(f"{same.parent.name}\n", encoding="utf-8")
+            made.append(note)
+            continue
         with tarfile.open(target, "x:gz", compresslevel=1) as archive:
             archive.add(source, arcname=name)
         target.chmod(0o600)

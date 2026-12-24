@@ -24,6 +24,7 @@ _COLUMNS = (
 )
 _IGNORED_KINDS = {"loop", "rom"}
 _IGNORED_PREFIXES = ("zram", "ram", "loop", "sr", "fd")
+_MAPPED_KINDS = {"crypt", "lvm"}
 _ID_LENGTH = 4
 ISO_LABEL_PREFIX = "RESCUE_"
 
@@ -162,6 +163,18 @@ def set_read_only(path: str, read_only: bool) -> None:
         raise RescueError(f"The kernel did not accept {flag} on {path}")
 
 
+def _allow_writes_through(device: BlockDevice) -> None:
+    """Encrypted and LVM volumes are mapped read-only, which --setrw alone does not change.
+
+    The mapping goes through stdin, because that of an encrypted volume contains its key.
+    """
+    if device.kind not in _MAPPED_KINDS:
+        return
+    table = run_command(["dmsetup", "table", "--showkeys", device.path], check=True).stdout
+    run_command(["dmsetup", "reload", device.path], stdin=table, check=True)
+    run_command(["dmsetup", "resume", device.path], check=True)
+
+
 def lock_all() -> list[str]:
     """Lock every device. Returns the paths that could not be locked."""
     failed: list[str] = []
@@ -222,6 +235,7 @@ def allow_writes(targets: Iterable[BlockDevice]) -> Iterator[list[BlockDevice]]:
     opened = write_set(targets, list_block_devices())
     try:
         for device in opened:
+            _allow_writes_through(device)
             set_read_only(device.path, False)
         yield opened
     finally:

@@ -1,0 +1,7 @@
+[Unit]
+After=multi-user.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/started
+[Install]
+WantedBy=multi-user.target

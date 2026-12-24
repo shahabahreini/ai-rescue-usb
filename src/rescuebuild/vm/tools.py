@@ -3,12 +3,15 @@
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
+from typing import IO
 
 from rescuebuild.image.engine import EngineError, find_engine
 from rescuebuild.project import load_defaults, model_cache, project_root
 
 
-def run_tools(arguments: Sequence[str], options: Sequence[str] = ()) -> bytes:
+def run_tools(
+    arguments: Sequence[str], options: Sequence[str] = (), stdin: IO[bytes] | None = None
+) -> bytes:
     """Run a command in the tools container, building the container when needed."""
     engine, root, snapshot = find_engine(), project_root(), load_defaults().snapshot
     container, platform = root / "container", "--platform=linux/amd64"
@@ -26,7 +29,10 @@ def run_tools(arguments: Sequence[str], options: Sequence[str] = ()) -> bytes:
     )
     output = b""
     for step in steps:
-        done = subprocess.run(step, capture_output=True, check=False)
+        source = stdin if step is steps[-1] else subprocess.DEVNULL
+        done = subprocess.run(
+            step, stdin=source or subprocess.DEVNULL, capture_output=True, check=False
+        )
         if done.returncode:
             raise EngineError(f"The test tools failed:\n{done.stderr.decode(errors='replace')}")
         output = done.stdout

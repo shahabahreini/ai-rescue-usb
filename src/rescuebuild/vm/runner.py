@@ -2,6 +2,7 @@
 
 `boot`   the image starts under UEFI and BIOS, gets an address and isolates the agent user
 `grub`  systems that do not start are diagnosed, repaired, and then start again (25 GB free)
+`systems`  the same with other distributions, boot loaders, Btrfs and encryption (25 GB free)
 `offline`  only for images with a local model: it answers without a network
 `stick`  the encrypted partition is created on the stick, which still boots afterwards
 `disks`  a full diagnosis changes nothing, and an approved repair changes only its target
@@ -145,11 +146,17 @@ def test_offline(iso: Path, folder: Path) -> list[str]:
     return []
 
 
-def _grub(iso: Path, firmware: str, folder: Path) -> list[str]:
+def _broken_systems(iso: Path, suite: str, firmware: str, folder: Path) -> list[str]:
     own = folder / firmware
     own.mkdir()
-    disks = create_boot_disks(own, [fault.name for fault in FAULTS[firmware]])
-    return test_boot_repair(iso, firmware, disks, own, lambda text: print(text, flush=True))
+    faults = FAULTS[suite][firmware]
+    disks = create_boot_disks(own, [fault.name for fault in faults])
+    problems = test_boot_repair(iso, firmware, faults, disks, own)
+    # They are large, and the next firmware needs the space.
+    for name, path in disks.items():
+        if not any(problem.startswith(f"{name}:") for problem in problems):
+            path.unlink()
+    return problems
 
 
 def _problems(outcome: dict[str, Any]) -> list[str]:
@@ -172,8 +179,9 @@ def _jobs(
         jobs["repair"] = partial(test_repair, iso, disks, folder)
     if suite in {"stick", "all"}:
         jobs["stick"] = partial(test_stick, iso, folder)
-    if suite == "grub":
-        jobs |= {f"grub-{name}": partial(_grub, iso, name, folder) for name in firmwares}
+    if suite in FAULTS:
+        for name in firmwares:
+            jobs[f"{suite}-{name}"] = partial(_broken_systems, iso, suite, name, folder)
     if suite == "offline":
         jobs["offline"] = partial(test_offline, iso, folder)
     return jobs
@@ -185,8 +193,8 @@ def run_vm_tests(iso: Path, *, firmware: str = "both", suite: str = "all", keep:
     folder = Path(tempfile.mkdtemp(prefix="rescue-vm-", dir=iso.parent))
     failed = False
     firmwares = ("uefi", "bios") if firmware == "both" else (firmware,)
-    # Two at a time: an emulated VM uses several processor cores. The grub suite does its own.
-    at_once = 1 if suite == "grub" else 2
+    # Two at a time: an emulated VM uses several processor cores. These suites start their own.
+    at_once = 1 if suite in FAULTS else 2
     try:
         jobs = _jobs(iso, suite, firmwares, folder)
 

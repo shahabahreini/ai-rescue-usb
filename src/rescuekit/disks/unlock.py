@@ -25,7 +25,9 @@ def open_encrypted(device: BlockDevice, passphrase: str) -> str:
         raise RefusedError(f"{device.path} is not an encrypted device this system can open.")
     name = mapper_name(device)
     argv = ["cryptsetup", "open", "--readonly", "--type", _KINDS[device.fstype]]
-    argv += ["--key-file=-", device.path, name]
+    # The key stays in the mapping, where only root can read it. An approved repair needs it to
+    # make the volume writable without asking for the passphrase again.
+    argv += ["--disable-keyring", "--key-file=-", device.path, name]
     run_command(argv, stdin=passphrase, timeout=180, check=True)
     _lock_new_volumes()
     return str(Path("/dev/mapper") / name)

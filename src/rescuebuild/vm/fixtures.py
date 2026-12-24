@@ -2,10 +2,12 @@
 
 import hashlib
 import os
+import subprocess
+import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 
-from rescuebuild.image.engine import mount
+from rescuebuild.image.engine import EngineError, find_engine, mount
 from rescuebuild.project import project_root
 from rescuebuild.vm.tools import run_tools
 
@@ -19,13 +21,50 @@ def disk_checksum(path: Path) -> str:
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def create_boot_disks(folder: Path, names: Iterable[str]) -> dict[str, Path]:
-    """Installed systems, each broken in one way. The first run installs a base system."""
-    cache = [
+def _cache() -> list[str]:
+    return [
         mount("rescue-usb-testsystem", "/cache"),
         mount("rescue-usb-pkgcache", "/var/cache/pacman/pkg"),
     ]
-    run_tools(["python3", "/src/boot_fixtures.py", *names], [*_options(folder), *cache])
+
+
+def _provide_system(name: str) -> None:
+    """Build a distribution from its own packages and put its files into the cache."""
+    folder = project_root() / "container/systems"
+    file = folder / f"{name}.Dockerfile"
+    if not file.is_file():
+        return  # the fixtures install it themselves
+    engine, tag = find_engine(), f"rescue-usb-system-{name}"
+    build = [engine, "build", "--quiet", "--platform=linux/amd64", "--tag", tag]
+    image = _output([*build, "--file", str(file), str(folder)])
+    marker = f"/cache/{name}.id"
+    known = run_tools(["sh", "-c", f"cat {marker} 2>/dev/null || true"], _cache()).decode()
+    if known.strip() == image:
+        return
+    container = _output([engine, "create", "--platform=linux/amd64", tag])
+    try:
+        with tempfile.TemporaryFile() as archive:
+            subprocess.run([engine, "export", container], stdout=archive, check=True)
+            archive.seek(0)
+            store = f"cat > /cache/{name}.tar && echo {image} > {marker}"
+            run_tools(["sh", "-c", store], ["--interactive", *_cache()], stdin=archive)
+    finally:
+        _output([engine, "rm", container])
+
+
+def _output(argv: list[str]) -> str:
+    done = subprocess.run(argv, capture_output=True, text=True, check=False)
+    if done.returncode:
+        raise EngineError(f"{' '.join(argv[:2])} failed:\n{done.stderr[-2000:]}")
+    return done.stdout.strip()
+
+
+def create_boot_disks(folder: Path, names: Iterable[str]) -> dict[str, Path]:
+    """Installed systems, each broken in one way. The first run installs the originals."""
+    names = list(names)
+    for system in dict.fromkeys(name.partition(".")[0] for name in names if "." in name):
+        _provide_system(system)
+    run_tools(["python3", "/src/boot_fixtures.py", *names], [*_options(folder), *_cache()])
     return {name: folder / f"{name}.img" for name in names}
 
 

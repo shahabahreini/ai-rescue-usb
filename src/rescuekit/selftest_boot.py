@@ -1,15 +1,17 @@
 """Self-test for installed systems that do not start: find the cause, then repair it."""
 
 import json
+import shutil
 from collections.abc import Callable
 from typing import Any
 
 from rescuekit.core.errors import RescueError
 from rescuekit.core.models import BlockDevice, ProposalStatus, Severity
-from rescuekit.core.paths import TARGET_ROOT
+from rescuekit.core.paths import BACKUP_DIR, TARGET_ROOT
 from rescuekit.diagnostics.collectors import is_uefi, run_collector
 from rescuekit.diagnostics.systems import collect_systems
 from rescuekit.disks.devices import descendants, get_device, list_block_devices
+from rescuekit.disks.unlock import activate_volumes, is_encrypted, open_encrypted
 from rescuekit.systems.files import read_text
 from rescuekit.systems.known import load_systems
 from rescuekit.systems.layout import ESP_TYPE, parse_fstab, place, resolve_spec
@@ -65,7 +67,15 @@ def _values(serial: str) -> dict[str, str]:
     return values
 
 
-def _check(step: dict[str, Any], approve: Approve) -> str:
+def _unlock(serial: str, passphrase: str) -> None:
+    for device in _own_devices(serial):
+        if is_encrypted(device) and passphrase:
+            open_encrypted(device, passphrase)
+            activate_volumes()
+
+
+def _check(step: dict[str, Any], approve: Approve, passphrase: str) -> str:
+    _unlock(step["serial"], passphrase)
     before = _titles(step["serial"])
     if not step["finding"]:
         return f"reported {before}" if before else ""
@@ -82,13 +92,16 @@ def _check(step: dict[str, Any], approve: Approve) -> str:
     return f"still reported after the repair: {after}" if after else ""
 
 
-def check_boot_faults(steps: list[dict[str, Any]], approve: Approve) -> str:
+def check_boot_faults(steps: list[dict[str, Any]], approve: Approve, passphrase: str = "") -> str:
     problems = []
     for step in steps:
         try:
-            problem = _check(step, approve)
+            problem = _check(step, approve, passphrase)
         except (RescueError, OSError, KeyError, StopIteration) as error:
             problem = f"{type(error).__name__}: {error}"
+        finally:
+            # A test makes more repairs than anyone would, and these copies are in RAM.
+            shutil.rmtree(BACKUP_DIR, ignore_errors=True)
         if problem:
             problems.append(f"{step['name']}: {problem}")
     if problems:
