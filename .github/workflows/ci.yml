@@ -1,0 +1,46 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run ruff check src tests container
+      - run: uv run ruff format --check src tests container
+      - run: uv run mypy
+      - run: shellcheck container/build.sh profile/airootfs/usr/local/bin/rescue profile/airootfs/usr/local/lib/rescue/selftest
+      - run: uv run pytest
+
+  image:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [minimal, standard]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: .github/prepare-vm.sh
+      - run: uv run rescue-build build --preset ${{ matrix.preset }}
+      # The runner has 14 GB of storage, and the package cache is not needed again.
+      - run: docker volume rm rescue-usb-work rescue-usb-pkgcache
+      - run: uv run rescue-build test out/*.iso --keep
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vm-logs-${{ matrix.preset }}
+          path: out/rescue-vm-*/*.log

@@ -23,6 +23,8 @@ CONSOLE_THEME = Theme(
     dark=True,
     variables={
         "block-cursor-background": "#00aaaa",
+        "block-cursor-text-style": "none",  # the console shows bold black as grey
+        "block-cursor-blurred-text-style": "none",
         "block-cursor-foreground": "#000000",
         "block-cursor-blurred-background": "#0000aa",
         "block-cursor-blurred-foreground": "#ffffff",

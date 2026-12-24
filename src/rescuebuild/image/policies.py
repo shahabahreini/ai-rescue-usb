@@ -19,6 +19,11 @@ allowed_approval_policies = ["on-request"]
 allowed_sandbox_modes = ["read-only", "workspace-write"]
 """
 
+# Codex's sandbox blocks Unix sockets, so without this rule no command could reach the broker.
+CODEX_RULES = """\
+prefix_rule(pattern=["rescue", ["read", "propose"]], decision="allow")
+"""
+
 
 def opencode_config(model_name: str) -> dict[str, Any]:
     """OpenCode's managed config, with the local model as default when there is one."""
@@ -53,6 +58,7 @@ def policy_files(agents: tuple[str, ...], model_name: str) -> dict[str, str]:
         files["etc/claude-code/managed-settings.json"] = text
     if "codex" in agents:
         files["etc/codex/requirements.toml"] = CODEX_REQUIREMENTS
+        files["etc/codex/rules/rescue.rules"] = CODEX_RULES
     if "opencode" in agents:
         text = json.dumps(opencode_config(model_name), indent=2) + "\n"
         files["etc/opencode/opencode.json"] = text

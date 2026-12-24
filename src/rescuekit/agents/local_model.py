@@ -20,6 +20,7 @@ from rescuekit.disks.mounts import is_mounted, mount_read_only
 MODEL_LABEL = "RESCUE-MODEL"
 _UNIT = "rescue-model"
 _PORT = 8080
+SERVER_URL = f"http://127.0.0.1:{_PORT}"
 _CONTEXT = 8192
 _OVERHEAD = 1_500_000_000  # context memory, runtime and room for the system itself
 _START_TIMEOUT = 300
@@ -107,7 +108,7 @@ def server_argv(model: Path) -> list[str]:
 
 def is_ready() -> bool:
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{_PORT}/health", timeout=3) as response:
+        with urllib.request.urlopen(f"{SERVER_URL}/health", timeout=3) as response:  # noqa: S310
             return bool(json.loads(response.read(4096)).get("status") == "ok")
     except OSError, ValueError, urllib.error.URLError:
         return False

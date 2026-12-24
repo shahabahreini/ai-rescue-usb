@@ -42,6 +42,12 @@ async def settle(pilot):
     await pilot.pause()
 
 
+async def test_the_first_page_reacts_at_once(menu):
+    async with menu.run_test(size=(80, 25)) as pilot:
+        await settle(pilot)
+        assert menu.query_one("#diagnose").has_focus_within
+
+
 async def test_every_page_opens_with_its_number(menu):
     async with menu.run_test(size=(80, 25)) as pilot:
         for number, key in enumerate(menu._views, 1):

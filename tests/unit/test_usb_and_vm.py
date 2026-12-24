@@ -80,3 +80,24 @@ def test_the_selftest_result_is_found_between_other_output():
     assert read_selftest_result(log) == {"passed": True}
     with pytest.raises(EngineError):
         read_selftest_result("kernel panic")
+
+
+def test_build_output_becomes_stages_and_progress(tmp_path):
+    from rescuebuild.config.schema import BuildConfig
+    from rescuebuild.image.pipeline import Build, BuildEvents, Stage
+
+    stages, fractions, log = [], [], []
+    events = BuildEvents(stages.append, fractions.append, log.append)
+    build = Build(BuildConfig(), tmp_path, events)
+    for line in (
+        "::stage profile",
+        "[mkarchiso] INFO: Installing packages to '/work/x/'...",
+        "(100/400) installing xz      [###-------]  30%",
+        "(100/400) installing xz      [##########] 100%",
+        "[mkarchiso] INFO: Creating SquashFS image, this may take some time...",
+        "[=====|       ] 1200/4000  30%",
+    ):
+        build._on_line(line)
+    assert stages == [Stage.PROFILE, Stage.PACKAGES, Stage.COMPRESS]
+    assert fractions == [0.25, 0.25, 0.3]
+    assert len(log) == 4

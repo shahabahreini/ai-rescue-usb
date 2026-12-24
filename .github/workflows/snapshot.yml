@@ -1,0 +1,34 @@
+name: Move the Arch snapshot
+# Opens a pull request. It never publishes: a person reviews it, and CI tests it.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set the snapshot to yesterday
+        run: |
+          date=$(date --utc --date=yesterday +%F)
+          curl --fail --silent --show-error --output /dev/null \
+            "https://archive.archlinux.org/repos/${date//-//}/extra/os/x86_64/extra.db"
+          sed -i -E "s/^snapshot = \"[0-9-]+\"/snapshot = \"$date\"/" build.toml
+          echo "DATE=$date" >> "$GITHUB_ENV"
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "snapshot-$DATE"
+          git commit --all --message "Move the Arch snapshot to $DATE"
+          git push origin "snapshot-$DATE"
+          gh pr create --title "Move the Arch snapshot to $DATE" \
+            --body "Close and reopen this pull request to start CI, which GitHub does not do for pull requests made by a workflow."

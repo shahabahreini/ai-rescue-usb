@@ -74,6 +74,12 @@ def agent_environment(agent: AgentSpec) -> dict[str, str]:
     return env
 
 
+def drop_rights() -> list[str]:
+    """no_new_privs: not even a setuid program can give rights back."""
+    drop = ["setpriv", f"--reuid={AGENT_USER}", f"--regid={AGENT_USER}", "--init-groups"]
+    return [*drop, "--inh-caps=-all", "--no-new-privs", "--"]
+
+
 def exec_agent(agent_id: str, *, login: bool = False) -> None:
     """Replace this process with the agent. Root rights are gone before it starts."""
     agent = get_agent(agent_id)
@@ -85,11 +91,8 @@ def exec_agent(agent_id: str, *, login: bool = False) -> None:
     env = agent_environment(agent)
     os.chdir(AGENT_WORKSPACE)
     os.closerange(3, 256)
-    # no_new_privs: not even a setuid program can give rights back.
-    drop = ["setpriv", f"--reuid={AGENT_USER}", f"--regid={AGENT_USER}", "--init-groups"]
-    drop += ["--inh-caps=-all", "--no-new-privs", "--"]
     arguments = agent.login if login else agent.start
-    os.execve("/usr/bin/setpriv", [*drop, str(binary), *arguments], env)  # noqa: S606 - no shell
+    os.execve("/usr/bin/setpriv", [*drop_rights(), str(binary), *arguments], env)  # noqa: S606 - no shell
 
 
 def session_commands(agent: AgentSpec, columns: int) -> list[list[str]]:

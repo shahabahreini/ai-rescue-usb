@@ -6,20 +6,22 @@ The scenario arrives as a systemd credential, so a normal boot never runs this.
 import json
 import os
 import time
+import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from rescuekit import __version__
 from rescuekit.agents.credentials import environment_for, save_credential
-from rescuekit.agents.launcher import find_binary
+from rescuekit.agents.launcher import agent_environment, drop_rights, find_binary
+from rescuekit.agents.local_model import SERVER_URL, start_model_server, stop_model_server
 from rescuekit.agents.registry import AGENTS, get_agent
 from rescuekit.broker.client import send_request
 from rescuekit.core.command import run_command
 from rescuekit.core.errors import RescueError
 from rescuekit.core.manifest import load_manifest
 from rescuekit.core.models import ProposalStatus
-from rescuekit.core.paths import AGENT_HOME, AGENT_USER, DATA_ROOT, TARGET_ROOT
+from rescuekit.core.paths import AGENT_HOME, AGENT_USER, AGENT_WORKSPACE, DATA_ROOT, TARGET_ROOT
 from rescuekit.diagnostics.collectors import is_uefi
 from rescuekit.diagnostics.report import collect_report, write_report
 from rescuekit.disks.devices import list_block_devices, lockdown_error, unlocked_devices
@@ -28,6 +30,7 @@ from rescuekit.disks.storage import create_storage, lock_storage, unlock_storage
 from rescuekit.disks.unlock import activate_volumes, is_encrypted, open_encrypted
 from rescuekit.repair.approval import approve_proposal, review
 from rescuekit.repair.proposals import ProposalStore
+from rescuekit.selftest_model import fake_model
 
 _NETWORK_WAIT = 60
 
@@ -180,7 +183,7 @@ def check_storage(scenario: dict[str, Any]) -> str:
     _expect(not _as_agent("ls", str(DATA_ROOT)), "the agent can read the saved keys")
     lock_storage()
     _expect(not unlocked_devices(), "the stick stayed writable")
-    return step
+    return str(step)
 
 
 def check_agents(_scenario: dict[str, Any]) -> str:
@@ -201,6 +204,65 @@ def check_agents(_scenario: dict[str, Any]) -> str:
     return ", ".join(versions) or "none"
 
 
+def _agent_run(agent_id: str, url: str) -> tuple[list[str], dict[str, str]]:
+    """Arguments and extra environment for one run without a person, against a test model."""
+    if agent_id == "codex":
+        provider = f'{{name="test",base_url="{url}",wire_api="responses"}}'
+        settings = ["model=test", "model_provider=test", f"model_providers.test={provider}"]
+        options = [part for setting in settings for part in ("-c", setting)]
+        return ["exec", "--skip-git-repo-check", *options, "go"], {}
+    provider_config = {
+        "name": "Test",
+        "package": "@opencode/ai/providers/openai-compatible",
+        "settings": {"baseURL": url},
+        "models": {"test": {"name": "Test"}},
+    }
+    config = {"model": "selftest/test", "providers": {"selftest": provider_config}}
+    return ["run", "--standalone", "go"], {"OPENCODE_CONFIG_CONTENT": json.dumps(config)}
+
+
+def check_agent_policy(_scenario: dict[str, Any]) -> str:
+    """The real agents may use the broker unasked, and nothing else."""
+    tested = [agent_id for agent_id in load_manifest().agents if agent_id in {"codex", "opencode"}]
+    forbidden = Path("/tmp/selftest-forbidden")  # noqa: S108 - must be writable by the agent
+    in_workspace = [*drop_rights(), "env", "-C", str(AGENT_WORKSPACE)]
+    for agent_id in tested:
+        agent = get_agent(agent_id)
+        for command in ("rescue read lsblk", f"touch {forbidden}"):
+            with fake_model(command) as url:
+                arguments, extra = _agent_run(agent_id, url)
+                result = run_command(
+                    [*in_workspace, str(find_binary(agent)), *arguments],
+                    timeout=180,
+                    env={**agent_environment(agent), **extra},
+                )
+            output = result.stdout + result.stderr
+            if command.startswith("rescue"):
+                _expect(
+                    "\tdisk\t" in output, f"{agent.name} cannot reach the broker: {output[-600:]}"
+                )
+        _expect(not forbidden.exists(), f"{agent.name} ran a command without asking")
+    return ", ".join(tested) or "none"
+
+
+def check_local_model(scenario: dict[str, Any]) -> str:
+    """Start the offline model as the menu does, and get an answer from it."""
+    if not scenario.get("local_model"):
+        return "skipped"
+    start_model_server()
+    question = {"messages": [{"role": "user", "content": "Say OK."}], "max_tokens": 4}
+    request = urllib.request.Request(  # noqa: S310 - fixed local address
+        f"{SERVER_URL}/v1/chat/completions",
+        json.dumps(question).encode(),
+        {"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=600) as response:  # noqa: S310
+        tokens = json.load(response)["usage"]["completion_tokens"]
+    stop_model_server()
+    _expect(tokens > 0, "the model gave no answer")
+    return f"{tokens} tokens"
+
+
 def check_interface(_scenario: dict[str, Any]) -> str:
     result = run_command(["python3", "-c", "import textual; print(textual.__version__)"])
     _expect(result.ok, result.error_text)
@@ -216,6 +278,8 @@ CHECKS: dict[str, Callable[[dict[str, Any]], str]] = {
     "repair": check_repair,
     "storage": check_storage,
     "agents": check_agents,
+    "agent-policy": check_agent_policy,
+    "local-model": check_local_model,
     "interface": check_interface,
 }
 

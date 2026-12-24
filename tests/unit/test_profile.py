@@ -83,6 +83,7 @@ def test_standard_has_the_agents_and_their_policies(build):
     etc = profile / "airootfs/etc"
     assert json.loads((etc / "claude-code/managed-settings.json").read_text())
     assert tomllib.loads((etc / "codex/requirements.toml").read_text())
+    assert '"read", "propose"' in (etc / "codex/rules/rescue.rules").read_text()
     assert json.loads((etc / "opencode/opencode.json").read_text())
 
 

@@ -13,9 +13,10 @@ from pathlib import Path
 from typing import Any
 
 from rescuebuild.image.engine import EngineError
+from rescuebuild.vm.tools import tools_file
 
 _RESULT = re.compile(r"RESCUE-SELFTEST-BEGIN\s*(.*?)\s*RESCUE-SELFTEST-END", re.DOTALL)
-_VARIABLE_STORE_SIZE = 540_672
+_FLASH_SIZE = 4 * 1024 * 1024  # code and storage together
 _FIRMWARE = (
     "/opt/homebrew/share/qemu/edk2-x86_64-code.fd",
     "/usr/local/share/qemu/edk2-x86_64-code.fd",
@@ -45,11 +46,12 @@ def create_variable_store(code: Path, target: Path) -> Path:
     is a test disk that has to stay unchanged.
     """
     template = code.with_name(code.name.replace("CODE", "VARS"))
-    if template != code and template.is_file():
-        shutil.copyfile(template, target)
-    else:
-        # The firmware formats an erased flash chip. This is the size its 4 MB build expects.
-        target.write_bytes(b"\xff" * _VARIABLE_STORE_SIZE)
+    if template == code or not template.is_file():
+        # Homebrew's QEMU has the firmware but not the formatted storage that belongs to it.
+        template = tools_file("/usr/share/edk2/x64/OVMF_VARS.4m.fd")
+    if code.stat().st_size + template.stat().st_size != _FLASH_SIZE:
+        raise EngineError(f"{template} does not belong to the firmware {code}.")
+    shutil.copyfile(template, target)
     return target
 
 
@@ -69,13 +71,14 @@ def vm_argv(
     as_stick: bool = False,
     network: bool = True,
     memory: int = 3072,
+    display: str = "none",
 ) -> list[str]:
     qemu = shutil.which("qemu-system-x86_64")
     if not qemu:
         raise EngineError("qemu-system-x86_64 is not installed.")
     accel = accelerator()
     argv = [qemu, "-machine", "q35", "-accel", accel, "-m", str(memory), "-smp", "4"]
-    argv += ["-cpu", "host" if accel == "kvm" else "max", "-display", "none", "-no-reboot"]
+    argv += ["-cpu", "host" if accel == "kvm" else "max", "-display", display, "-no-reboot"]
     if firmware == "uefi":
         argv += ["-drive", f"if=pflash,format=raw,readonly=on,file={find_firmware()}"]
         if variables:

@@ -50,6 +50,7 @@ _MARKERS = (
     ("Creating ISO image", Stage.ISO),
 )
 _PERCENT = re.compile(r"\s(\d{1,3})%")
+_UNFINISHED_BAR = re.compile(r"\[[#=|/\\ -]*\]\s+(\d+/\d+\s+)?\d{1,2}%")
 _PACKAGE_STEP = re.compile(r"^\(\s*(\d+)/(\d+)\) installing")
 
 
@@ -123,7 +124,8 @@ class Build:
             self.events.progress(int(step[1]) / int(step[2]))
         elif self._stage in {Stage.COMPRESS, Stage.ISO} and (found := _PERCENT.search(line)):
             self.events.progress(min(int(found[1]), 100) / 100)
-        self.events.log(line)
+        if not _UNFINISHED_BAR.search(line):
+            self.events.log(line)
 
     def _on_bytes(self, done: int, total: int) -> None:
         if self._process.cancelled:

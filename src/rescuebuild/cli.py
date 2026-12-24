@@ -65,6 +65,12 @@ def _test(args: argparse.Namespace) -> int:
     return run_vm_tests(args.iso, firmware=args.firmware, suite=args.suite, keep=args.keep)
 
 
+def _run(args: argparse.Namespace) -> int:
+    from rescuebuild.vm.runner import run_in_window
+
+    return run_in_window(args.iso, args.firmware)
+
+
 def _tui(_args: argparse.Namespace) -> int:
     from rescuebuild.tui.app import BuilderApp
 
@@ -88,11 +94,17 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "build":
             command.add_argument("--output", type=Path, default=project_root() / "out")
             command.add_argument("--verbose", action="store_true", help="show the full build log")
+    window = commands.add_parser("run", help="Try an ISO in a virtual machine window")
+    window.set_defaults(run=_run)
+    window.add_argument("iso", type=Path)
+    window.add_argument("--firmware", choices=["uefi", "bios"], default="uefi")
     test = commands.add_parser("test", help="Boot an ISO in virtual machines and check it")
     test.set_defaults(run=_test)
     test.add_argument("iso", type=Path)
     test.add_argument("--firmware", choices=["uefi", "bios", "both"], default="both")
-    test.add_argument("--suite", choices=["boot", "disks", "stick", "all"], default="all")
+    test.add_argument(
+        "--suite", choices=["boot", "disks", "stick", "offline", "all"], default="all"
+    )
     test.add_argument("--keep", action="store_true", help="keep the test disks and logs")
     return parser
 

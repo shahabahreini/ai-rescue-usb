@@ -122,8 +122,15 @@ class RescueApp(ThemedApp):
 
     def on_mount(self) -> None:
         super().on_mount()
-        self.query_one("#menu", OptionList).focus()
+        # The first page has the focus, so the key it asks for works at once.
+        self.call_after_refresh(self._focus_first_page)
         self.set_interval(2, self._count_repairs)
+
+    def _focus_first_page(self) -> None:
+        # A key pressed before this moment has already opened another page.
+        on_menu = self.focused is None or self.focused.id == "menu"
+        if on_menu and self.query_one("#pages", ContentSwitcher).current == "diagnose":
+            self._views["diagnose"].focus_first()
 
     def _count_repairs(self) -> None:
         """Show on every page that a repair waits for approval."""

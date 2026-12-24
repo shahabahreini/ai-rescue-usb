@@ -1,11 +1,14 @@
 """The VM test suites.
 
 `boot`   the image starts under UEFI and BIOS, gets an address and isolates the agent user
+`offline`  only for images with a local model: it answers without a network
 `stick`  the encrypted partition is created on the stick, which still boots afterwards
 `disks`  a full diagnosis changes nothing, and an approved repair changes only its target
 """
 
 import shutil
+import subprocess
+import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -24,6 +27,7 @@ from rescuebuild.vm.qemu import start_vm, vm_argv
 
 _BOOT_TIMEOUT = 900
 _DISK_TIMEOUT = 1800
+_OFFLINE_MEMORY = 8192  # MiB: the system, the model and its context
 _STICK_SPACE = 512 * 1024 * 1024
 _FILESYSTEMS = ["btrfs", "ext4", "ext4", "ext4", "ntfs", "vfat", "xfs"]
 
@@ -103,12 +107,34 @@ def test_stick(iso: Path, folder: Path) -> list[str]:
     with stick.open("r+b") as file:
         file.truncate(iso.stat().st_size + _STICK_SPACE)
     for firmware, step in (("uefi", "create"), ("bios", "unlock"), ("uefi", "unlock")):
-        scenario = {"passphrase": PASSPHRASE, "storage": step}
+        scenario = {"passphrase": PASSPHRASE, "storage": step, "filesystems": []}
         name = f"stick-{step}-{firmware}"
         argv = vm_argv(
             stick, firmware, [], scenario, as_stick=True, variables=folder / "stick.vars"
         )
         if problems := _problems(start_vm(argv, folder / f"{name}.log", _BOOT_TIMEOUT).outcome):
+            return [f"{name}: {problem}" for problem in problems]
+    return []
+
+
+def test_offline(iso: Path, folder: Path) -> list[str]:
+    """The local model answers without a network, whether or not the system runs from RAM.
+
+    Archiso copies itself to RAM from a stick, but not from an optical drive.
+    """
+    scenario = {"filesystems": [], "network": False, "local_model": True}
+    for name, as_stick in (("offline-stick", True), ("offline-cd", False)):
+        argv = vm_argv(
+            iso,
+            "uefi",
+            [],
+            scenario,
+            variables=folder / "offline.vars",
+            as_stick=as_stick,
+            network=False,
+            memory=_OFFLINE_MEMORY,
+        )
+        if problems := _problems(start_vm(argv, folder / f"{name}.log", _DISK_TIMEOUT).outcome):
             return [f"{name}: {problem}" for problem in problems]
     return []
 
@@ -137,6 +163,8 @@ def run_vm_tests(iso: Path, *, firmware: str = "both", suite: str = "all", keep:
             jobs["repair"] = lambda: test_repair(iso, disks, folder)
         if suite in {"stick", "all"}:
             jobs["stick"] = lambda: test_stick(iso, folder)
+        if suite == "offline":
+            jobs["offline"] = lambda: test_offline(iso, folder)
 
         def timed(job: Any) -> tuple[list[str], float]:
             started = time.monotonic()
@@ -160,3 +188,15 @@ def run_vm_tests(iso: Path, *, firmware: str = "both", suite: str = "all", keep:
     finally:
         if not (failed or keep):
             shutil.rmtree(folder)
+
+
+def run_in_window(iso: Path, firmware: str) -> int:
+    """Open the image in a QEMU window to try it by hand, with a disk to diagnose."""
+    if not iso.is_file():
+        raise EngineError(f"{iso} does not exist.")
+    display = "cocoa" if sys.platform == "darwin" else "gtk"
+    with tempfile.TemporaryDirectory(prefix="rescue-run-") as name:
+        folder = Path(name)
+        disk = create_test_disks(folder)["ext4"]
+        argv = vm_argv(iso, firmware, [disk], None, variables=folder / "run.vars", display=display)
+        return subprocess.run(argv, check=False).returncode
