@@ -29,7 +29,8 @@ def sandbox_argv(
         "PrivateNetwork=yes",
         "PrivateTmp=yes",
         "NoNewPrivileges=yes",
-        "ProtectKernelModules=yes",
+        # Not ProtectKernelModules: it hides /usr/lib/modules, which mkinitcpio has to read.
+        "SystemCallFilter=~@module",
         "ProtectKernelTunables=no",
         f"CapabilityBoundingSet={_CAPABILITIES}",
         "KillMode=control-group",

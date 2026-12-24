@@ -169,3 +169,10 @@ def test_the_privileged_code_does_not_import_the_interface():
         "sys.exit(any(name.split('.')[0] in {'textual', 'rich'} for name in sys.modules))"
     )
     assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0
+
+
+def test_no_service_waits_for_a_network_at_startup(build):
+    """They would keep a PC without internet from ever finishing its start."""
+    units = build(load_preset("offline")) / "airootfs/etc/systemd/system"
+    for name in ("systemd-time-wait-sync.service", "systemd-networkd-wait-online.service"):
+        assert (units / name).readlink() == Path("/dev/null")

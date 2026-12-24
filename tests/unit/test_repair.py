@@ -208,7 +208,13 @@ def test_backup_stops_when_the_table_cannot_be_read(commands, run_dir):
 def test_boot_tools_must_run_inside_the_broken_system(store, program):
     with pytest.raises(RefusedError, match="chroot"):
         store.submit({**GOOD, "argv": [program, "-P"]})
-    assert store.submit({**GOOD, "kind": "chroot", "argv": [program, "-P"]})
+    devices = ["/dev/sda"]
+    assert store.submit({**GOOD, "kind": "chroot", "argv": [program, "-P"], "devices": devices})
+
+
+def test_grub_install_needs_the_whole_disk(store):
+    with pytest.raises(RefusedError, match="--device /dev/sda"):
+        store.submit({**GOOD, "kind": "chroot", "argv": ["grub-install", "--target=x86_64-efi"]})
 
 
 def test_a_file_needs_a_filesystem_as_target(store):

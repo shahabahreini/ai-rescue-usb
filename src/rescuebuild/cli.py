@@ -104,7 +104,7 @@ def build_parser() -> argparse.ArgumentParser:
     test.add_argument("iso", type=Path)
     test.add_argument("--firmware", choices=["uefi", "bios", "both"], default="both")
     test.add_argument(
-        "--suite", choices=["boot", "disks", "stick", "offline", "all"], default="all"
+        "--suite", choices=["boot", "disks", "stick", "offline", "grub", "all"], default="all"
     )
     test.add_argument("--keep", action="store_true", help="keep the test disks and logs")
     return parser

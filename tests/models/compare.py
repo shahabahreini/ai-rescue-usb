@@ -97,6 +97,9 @@ def execute(run: Run, command: str) -> str:
         return "The operator refused this command. Use one `rescue read` or `rescue propose`."
     if argv[1:2] == ["read"]:
         return run.case.read(" ".join(argv[2:]))
+    if argv[1:2] != ["propose"]:
+        run.refused += 1
+        return "The operator refused this command. Use `rescue read` or `rescue propose`."
     shown = io.StringIO()
     try:
         with contextlib.redirect_stderr(shown), contextlib.redirect_stdout(shown):

@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+from collections.abc import Iterable
 from pathlib import Path
 
 from rescuebuild.image.engine import mount
@@ -18,12 +19,25 @@ def disk_checksum(path: Path) -> str:
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def create_test_disks(folder: Path) -> dict[str, Path]:
-    options = [
+def create_boot_disks(folder: Path, names: Iterable[str]) -> dict[str, Path]:
+    """Installed systems, each broken in one way. The first run installs a base system."""
+    cache = [
+        mount("rescue-usb-testsystem", "/cache"),
+        mount("rescue-usb-pkgcache", "/var/cache/pacman/pkg"),
+    ]
+    run_tools(["python3", "/src/boot_fixtures.py", *names], [*_options(folder), *cache])
+    return {name: folder / f"{name}.img" for name in names}
+
+
+def _options(folder: Path) -> list[str]:
+    return [
         "--privileged",
         f"--env=HOST_OWNER={os.getuid()}:{os.getgid()}",
         mount(folder, "/out"),
         mount(project_root() / "container", "/src", read_only=True),
     ]
-    run_tools(["python3", "/src/fixtures.py"], options)
+
+
+def create_test_disks(folder: Path) -> dict[str, Path]:
+    run_tools(["python3", "/src/fixtures.py"], _options(folder))
     return {name: folder / f"{name}.img" for name in (*UNCHANGED_DISKS, REPAIR_DISK)}

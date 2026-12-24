@@ -1,6 +1,7 @@
 """The VM test suites.
 
 `boot`   the image starts under UEFI and BIOS, gets an address and isolates the agent user
+`grub`  systems that do not start are diagnosed, repaired, and then start again (25 GB free)
 `offline`  only for images with a local model: it answers without a network
 `stick`  the encrypted partition is created on the stick, which still boots afterwards
 `disks`  a full diagnosis changes nothing, and an approved repair changes only its target
@@ -11,15 +12,20 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from rescuebuild.image.engine import EngineError
+from rescuebuild.vm.boot_faults import FAULTS
+from rescuebuild.vm.boot_repair import test_boot_repair
 from rescuebuild.vm.fixtures import (
     PASSPHRASE,
     REPAIR_DISK,
     UNCHANGED_DISKS,
+    create_boot_disks,
     create_test_disks,
     disk_checksum,
 )
@@ -139,6 +145,13 @@ def test_offline(iso: Path, folder: Path) -> list[str]:
     return []
 
 
+def _grub(iso: Path, firmware: str, folder: Path) -> list[str]:
+    own = folder / firmware
+    own.mkdir()
+    disks = create_boot_disks(own, [fault.name for fault in FAULTS[firmware]])
+    return test_boot_repair(iso, firmware, disks, own, lambda text: print(text, flush=True))
+
+
 def _problems(outcome: dict[str, Any]) -> list[str]:
     return [
         f"{name}: {check['detail']}"
@@ -147,24 +160,35 @@ def _problems(outcome: dict[str, Any]) -> list[str]:
     ]
 
 
+def _jobs(
+    iso: Path, suite: str, firmwares: tuple[str, ...], folder: Path
+) -> dict[str, Callable[[], list[str]]]:
+    jobs: dict[str, Callable[[], list[str]]] = {}
+    if suite in {"boot", "all"}:
+        jobs |= {f"boot-{name}": partial(test_boot, iso, name, folder) for name in firmwares}
+    if suite in {"disks", "all"}:
+        disks = create_test_disks(folder)
+        jobs["diagnosis"] = partial(test_diagnosis, iso, disks, folder)
+        jobs["repair"] = partial(test_repair, iso, disks, folder)
+    if suite in {"stick", "all"}:
+        jobs["stick"] = partial(test_stick, iso, folder)
+    if suite == "grub":
+        jobs |= {f"grub-{name}": partial(_grub, iso, name, folder) for name in firmwares}
+    if suite == "offline":
+        jobs["offline"] = partial(test_offline, iso, folder)
+    return jobs
+
+
 def run_vm_tests(iso: Path, *, firmware: str = "both", suite: str = "all", keep: bool) -> int:
     if not iso.is_file():
         raise EngineError(f"{iso} does not exist.")
     folder = Path(tempfile.mkdtemp(prefix="rescue-vm-", dir=iso.parent))
     failed = False
+    firmwares = ("uefi", "bios") if firmware == "both" else (firmware,)
+    # Two at a time: an emulated VM uses several processor cores. The grub suite does its own.
+    at_once = 1 if suite == "grub" else 2
     try:
-        jobs: dict[str, Any] = {}
-        if suite in {"boot", "all"}:
-            for name in ("uefi", "bios") if firmware == "both" else (firmware,):
-                jobs[f"boot-{name}"] = lambda name=name: test_boot(iso, name, folder)
-        if suite in {"disks", "all"}:
-            disks = create_test_disks(folder)
-            jobs["diagnosis"] = lambda: test_diagnosis(iso, disks, folder)
-            jobs["repair"] = lambda: test_repair(iso, disks, folder)
-        if suite in {"stick", "all"}:
-            jobs["stick"] = lambda: test_stick(iso, folder)
-        if suite == "offline":
-            jobs["offline"] = lambda: test_offline(iso, folder)
+        jobs = _jobs(iso, suite, firmwares, folder)
 
         def timed(job: Any) -> tuple[list[str], float]:
             started = time.monotonic()
@@ -173,8 +197,7 @@ def run_vm_tests(iso: Path, *, firmware: str = "both", suite: str = "all", keep:
             except EngineError as error:
                 return [str(error)], time.monotonic() - started
 
-        # Two at a time: an emulated VM uses several processor cores.
-        with ThreadPoolExecutor(max_workers=2) as pool:
+        with ThreadPoolExecutor(max_workers=at_once) as pool:
             running = {name: pool.submit(timed, job) for name, job in jobs.items()}
             for name, future in running.items():
                 problems, seconds = future.result()

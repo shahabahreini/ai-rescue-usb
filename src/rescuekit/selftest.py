@@ -37,6 +37,7 @@ from rescuekit.disks.storage import create_storage, lock_storage, unlock_storage
 from rescuekit.disks.unlock import activate_volumes, is_encrypted, open_encrypted
 from rescuekit.repair.approval import approve_proposal, review
 from rescuekit.repair.proposals import ProposalStore
+from rescuekit.selftest_boot import check_boot_faults
 from rescuekit.selftest_model import fake_model
 
 _NETWORK_WAIT = 60
@@ -61,6 +62,13 @@ def check_lockdown(_scenario: dict[str, Any]) -> str:
         )
         _expect(not written.ok, f"root could write to {disk.path} while it was locked")
     return f"{len(disks)} disks locked"
+
+
+def check_startup(_scenario: dict[str, Any]) -> str:
+    """No service failed. A service that waits for ever keeps this test from starting at all."""
+    failed = run_command(["systemctl", "list-units", "--failed", "--plain", "--no-legend"]).stdout
+    _expect(not failed.strip(), f"failed services: {failed.strip()}")
+    return "no failed services"
 
 
 def check_agent_isolation(_scenario: dict[str, Any]) -> str:
@@ -167,6 +175,10 @@ def check_repair(scenario: dict[str, Any]) -> str:
         _expect(status is wanted, f"{step['name']}: {status}: {output}")
         _expect(not unlocked_devices(), f"{step['name']}: left {unlocked_devices()} writable")
     return f"{len(steps)} repairs behaved as expected"
+
+
+def check_boot_repair(scenario: dict[str, Any]) -> str:
+    return check_boot_faults(scenario.get("boot_faults", []), _approve)
 
 
 def check_storage(scenario: dict[str, Any]) -> str:
@@ -285,11 +297,13 @@ def check_interface(_scenario: dict[str, Any]) -> str:
 
 CHECKS: dict[str, Callable[[dict[str, Any]], str]] = {
     "lockdown": check_lockdown,
+    "startup": check_startup,
     "agent-isolation": check_agent_isolation,
     "broker": check_broker,
     "network": check_network,
     "diagnosis": check_diagnosis,
     "repair": check_repair,
+    "boot-repair": check_boot_repair,
     "storage": check_storage,
     "agents": check_agents,
     "agent-policy": check_agent_policy,

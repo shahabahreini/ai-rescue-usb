@@ -1,6 +1,8 @@
 """One function per report section. To add a section, write one and list it in COLLECTORS."""
 
+import os
 import re
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -9,12 +11,18 @@ from rescuekit.core.errors import RescueError
 from rescuekit.core.models import BlockDevice, Finding, ReportSection, Severity
 from rescuekit.core.paths import TARGET_ROOT
 from rescuekit.core.text import human_size
-from rescuekit.diagnostics import smart
-from rescuekit.disks.devices import list_block_devices
-from rescuekit.disks.mounts import is_hibernated_windows, mounted_source
+from rescuekit.diagnostics import bootloader, smart
+from rescuekit.disks.devices import find_boot_device, list_block_devices
+from rescuekit.disks.mounts import (
+    is_hibernated_windows,
+    mount_read_only,
+    mounted_source,
+    unmount,
+)
 from rescuekit.disks.unlock import is_encrypted
 
 ESP_TYPE = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+BIOS_BOOT_TYPE = "21686148-6449-6e6f-744e-656564454649"
 _IO_ERROR = re.compile(r"I/O error|critical medium error|UNC|ata\d+.*failed|nvme.*timeout", re.I)
 _MAX_LINES = 120
 
@@ -99,7 +107,65 @@ def collect_boot() -> ReportSection:
                     "To repair a UEFI boot loader, restart this stick in UEFI mode.",
                 )
             )
+    for check in (_check_disk_starts, _check_boot_partitions, _check_installed_system):
+        try:
+            findings += check(devices)
+        except (RescueError, OSError) as error:
+            findings.append(Finding(Severity.WARNING, "A boot check could not finish", str(error)))
     return ReportSection("boot", "Boot loader", text, tuple(findings))
+
+
+def _has_linux(disk: BlockDevice, devices: list[BlockDevice]) -> bool:
+    linux = {"ext2", "ext3", "ext4", "xfs", "btrfs", "f2fs", "crypto_LUKS", "LVM2_member"}
+    return any(disk.path in item.parents and item.fstype in linux for item in devices)
+
+
+def _check_disk_starts(devices: list[BlockDevice]) -> list[Finding]:
+    findings: list[Finding] = []
+    boot = find_boot_device(devices)
+    for disk in devices:
+        if not disk.is_physical or (boot and disk.path == boot.path):
+            continue
+        with Path(disk.path).open("rb") as file:
+            first = file.read(2 * bootloader.SECTOR)
+            file.seek(-bootloader.SECTOR, os.SEEK_END)
+            last = file.read(bootloader.SECTOR)
+        # Without a system on it, a disk without boot code is normal.
+        only_table = is_uefi() or not _has_linux(disk, devices)
+        findings += bootloader.check_disk_start(disk.path, first, last, uefi=only_table)
+    return findings
+
+
+def _check_boot_partitions(devices: list[BlockDevice]) -> list[Finding]:
+    findings: list[Finding] = []
+    if not is_uefi():
+        for device in devices:
+            if device.partition_type == BIOS_BOOT_TYPE:
+                with Path(device.path).open("rb") as file:
+                    first = file.read(bootloader.SECTOR)
+                findings += bootloader.check_core_image(device.path, first)
+        return findings
+    entries = run_command(["efibootmgr", "--verbose"]).stdout
+    for device in devices:
+        if device.partition_type != ESP_TYPE or device.fstype != "vfat" or device.mountpoints:
+            continue
+        with tempfile.TemporaryDirectory(prefix="rescue-esp-") as name:
+            folder = Path(name)
+            mount_read_only(device, folder)
+            try:
+                findings += bootloader.check_efi_partition(
+                    device.path, folder, device.partition_uuid, entries
+                )
+            finally:
+                unmount(folder)
+    return findings
+
+
+def _check_installed_system(devices: list[BlockDevice]) -> list[Finding]:
+    if not mounted_source():
+        return []
+    uuids = {device.uuid.lower() for device in devices if device.uuid}
+    return bootloader.check_installed_boot(TARGET_ROOT, uuids, uefi=is_uefi())
 
 
 def collect_kernel_errors() -> ReportSection:

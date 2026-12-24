@@ -23,6 +23,7 @@ class BlockDevice:
     serial: str = ""
     transport: str = ""
     parents: tuple[str, ...] = ()
+    partition_uuid: str = ""
 
     @property
     def is_physical(self) -> bool:

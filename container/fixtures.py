@@ -172,4 +172,5 @@ def main():
         os.chown(path, int(owner[0]), int(owner[1]))
 
 
-main()
+if __name__ == "__main__":
+    main()

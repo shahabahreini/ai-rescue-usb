@@ -19,7 +19,9 @@ from rescuekit.core.jsonio import read_json, write_json
 from rescuekit.core.models import BlockDevice, DiskIdentity
 from rescuekit.core.paths import ISO_ROOT, LOCK_STATE_FILE
 
-_COLUMNS = "PATH,NAME,TYPE,SIZE,RO,FSTYPE,LABEL,UUID,PARTTYPE,MOUNTPOINTS,MODEL,SERIAL,TRAN"
+_COLUMNS = (
+    "PATH,NAME,TYPE,SIZE,RO,FSTYPE,LABEL,UUID,PARTTYPE,PARTUUID,MOUNTPOINTS,MODEL,SERIAL,TRAN"
+)
 _IGNORED_KINDS = {"loop", "rom"}
 _IGNORED_PREFIXES = ("zram", "ram", "loop", "sr", "fd")
 _ID_LENGTH = 4
@@ -52,6 +54,7 @@ def parse_lsblk(output: str) -> list[BlockDevice]:
                 serial=(node.get("serial") or "").strip(),
                 transport=node.get("tran") or "",
                 parents=parents,
+                partition_uuid=(node.get("partuuid") or "").lower(),
             )
         for child in node.get("children") or ():
             visit(child, path)

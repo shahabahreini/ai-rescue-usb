@@ -32,6 +32,8 @@ One proposal is one command. Say what is wrong, what the evidence is and why the
 - `command` runs a program of the rescue system. It can open the target and nothing else.
 - `chroot` runs a program of the broken system inside it, for example `mkinitcpio -P`. It has no
   network and cannot change firmware boot entries. Propose `efibootmgr` as a `command` for that.
+- `grub-install` always needs `--device` with the whole disk. For UEFI, also mount the EFI partition,
+  add `--no-nvram`, and then propose `efibootmgr --create` as a separate `command`.
 - `write-file` replaces one file. Write the new content in `drafts/` first.
 - Shells and interpreters are refused, because they would hide the real command.
 

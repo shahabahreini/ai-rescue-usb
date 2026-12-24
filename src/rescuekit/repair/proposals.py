@@ -58,6 +58,7 @@ _BOOT_TOOLS = {
     "mkinitcpio", "dracut", "update-initramfs", "grub-install", "grub-mkconfig", "update-grub",
     "bootctl", "pacman", "apt", "apt-get", "dnf", "passwd",
 }  # fmt: skip
+_GRUB_INSTALLERS = {"grub-install", "grub2-install"}
 _ERASING = {
     "wipefs", "blkdiscard", "shred", "dd", "sfdisk", "sgdisk", "gdisk", "fdisk", "parted",
     "pvcreate", "vgremove", "lvremove", "pvremove", "mke2fs", "badblocks",
@@ -160,6 +161,16 @@ def _checked_command(
     return (find_program(argv[0]), *argv[1:])
 
 
+def _require_whole_disks(proposal: Proposal, disks: tuple[DiskIdentity, ...]) -> None:
+    """Without the whole disk, grub-install reports success but writes a GRUB that cannot start."""
+    if not proposal.argv or PurePosixPath(proposal.argv[0]).name not in _GRUB_INSTALLERS:
+        return
+    missing = [disk.path for disk in disks if disk.path not in proposal.devices]
+    if missing:
+        options = " ".join(f"--device {path}" for path in missing)
+        raise RefusedError(f"'{proposal.argv[0]}' must read the partition table. Add {options}.")
+
+
 def build_proposal(data: Mapping[str, Any]) -> Proposal:
     """Check a request from an agent and turn it into an immutable proposal."""
     known = {"kind", "target", "reason", "argv", "mounts", "devices", "file_path", "file_content"}
@@ -209,6 +220,7 @@ def build_proposal(data: Mapping[str, Any]) -> Proposal:
         file_content=file_content,
     )
     disks = identify_disks(involved_devices(proposal, devices), devices)
+    _require_whole_disks(proposal, disks)
     boot = find_boot_device(devices)
     if boot and any(disk.path == boot.path for disk in disks):
         raise RefusedError("The rescue stick itself cannot be a target.")

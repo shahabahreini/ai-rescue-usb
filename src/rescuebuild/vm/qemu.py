@@ -61,6 +61,27 @@ def accelerator() -> str:
     return "tcg,thread=multi"
 
 
+def disk_argv(disk: Path, firmware: str, variables: Path) -> list[str]:
+    """Start an installed system from its own disk. Its writes are thrown away afterwards."""
+    accel = accelerator()
+    argv = [_qemu(), "-machine", "q35", "-accel", accel, "-m", "1536", "-smp", "2"]
+    argv += ["-cpu", "host" if accel == "kvm" else "max", "-display", "none", "-no-reboot"]
+    if firmware == "uefi":
+        if not variables.exists():
+            create_variable_store(find_firmware(), variables)
+        argv += ["-drive", f"if=pflash,format=raw,readonly=on,file={find_firmware()}"]
+        argv += ["-drive", f"if=pflash,format=raw,file={variables}"]
+    argv += ["-drive", f"if=none,id=disk0,format=raw,snapshot=on,file={disk}"]
+    return [*argv, "-device", "virtio-blk-pci,drive=disk0,bootindex=0", "-nic", "none"]
+
+
+def _qemu() -> str:
+    qemu = shutil.which("qemu-system-x86_64")
+    if not qemu:
+        raise EngineError("qemu-system-x86_64 is not installed.")
+    return qemu
+
+
 def vm_argv(
     iso: Path,
     firmware: str,
@@ -73,11 +94,8 @@ def vm_argv(
     memory: int = 3072,
     display: str = "none",
 ) -> list[str]:
-    qemu = shutil.which("qemu-system-x86_64")
-    if not qemu:
-        raise EngineError("qemu-system-x86_64 is not installed.")
     accel = accelerator()
-    argv = [qemu, "-machine", "q35", "-accel", accel, "-m", str(memory), "-smp", "4"]
+    argv = [_qemu(), "-machine", "q35", "-accel", accel, "-m", str(memory), "-smp", "4"]
     argv += ["-cpu", "host" if accel == "kvm" else "max", "-display", display, "-no-reboot"]
     if firmware == "uefi":
         argv += ["-drive", f"if=pflash,format=raw,readonly=on,file={find_firmware()}"]
