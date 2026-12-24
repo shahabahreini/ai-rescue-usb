@@ -1,0 +1,71 @@
+group = "openSUSE, SLES"
+families = ["suse"]
+
+[[problem]]
+id = "SUSE-01"
+title = "The system broke after an update or a change"
+stage = "services"
+support = "diagnose"
+fix = "Choose 'Start bootloader from a read-only snapshot' in the menu. If one works, start it and run `snapper rollback`, then restart."
+care = "Works only with Btrfs on one device and the original subvolumes."
+seen = [
+  "read-only snapshot",
+]
+source = "https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "SUSE-02"
+title = "Changes vanish, or the system is read-only"
+stage = "services"
+support = "diagnose"
+fix = "A snapshot is running. Run `snapper rollback` in it and restart into the default entry."
+care = "Looking at a snapshot is not the same as going back to it."
+seen = [
+  "read-only file system",
+]
+source = "https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "SUSE-03"
+title = "Rollback is not possible"
+stage = "services"
+support = "diagnose"
+fix = "Rollback needs / on Btrfs, on one device, with the default subvolumes. Compare them with the snapper documentation."
+care = "Not every Btrfs system supports `snapper rollback`."
+seen = [
+  "snapper",
+]
+source = "https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "SUSE-04"
+title = "Rollback did not restore everything"
+stage = "services"
+support = "diagnose"
+fix = "/home, /opt, /srv, /tmp, /usr/local, /var and the GRUB folders are not part of snapshots, and the loader configuration is not rolled back."
+care = "A snapshot is not a backup of the disk."
+source = "https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "SUSE-05"
+title = "GRUB's configuration is broken"
+stage = "loader"
+support = "assisted"
+fix = "`grub2-mkconfig -o /boot/grub2/grub.cfg`. Newer releases can use systemd-boot or GRUB with loader entries, managed by `sdbootutil`."
+care = "Commands for Fedora or Ubuntu do not fit."
+source = "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-vm-boot-error"
+reviewed = "not re-read"
+
+[[problem]]
+id = "SUSE-06"
+title = "Kernel and initramfs do not belong together"
+stage = "kernel"
+support = "assisted"
+fix = "`depmod -a VERSION`, then `dracut --force /boot/initrd-VERSION VERSION`."
+care = "Keep a kernel or snapshot that works."
+source = "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues"
+reviewed = "2026-12-24"

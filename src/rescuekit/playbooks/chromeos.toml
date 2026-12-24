@@ -1,0 +1,54 @@
+group = "ChromeOS"
+families = ["chromeos"]
+
+[[problem]]
+id = "CHR-01"
+title = "ChromeOS is missing or damaged"
+stage = "firmware"
+support = "handoff"
+fix = "Esc + Refresh + Power starts recovery. Follow the screen."
+care = "Recovery ERASES local files. It is not a GRUB problem."
+seen = [
+  "chrome ?os is missing",
+]
+source = "https://support.google.com/chromebook/answer/1080595"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "CHR-02"
+title = "Recovery over the internet"
+stage = "firmware"
+support = "handoff"
+fix = "Newer models offer 'Recover using internet connection'."
+care = "ERASES local files."
+source = "https://support.google.com/chromebook/answer/1080595"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "CHR-03"
+title = "Recovery with a stick"
+stage = "firmware"
+support = "handoff"
+fix = "Make one with the Chromebook Recovery Utility on another computer. It needs 8 GB."
+care = "The stick is erased, and so are the files on the Chromebook."
+source = "https://support.google.com/chromebook/answer/1080595"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "CHR-04"
+title = "Files must be kept"
+stage = "firmware"
+support = "handoff"
+fix = "Recovery deletes everything on the Chromebook. Files in Google Drive stay."
+care = "Local files are encrypted and cannot be copied from here."
+source = "https://support.google.com/chromebook/answer/1080595"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "CHR-05"
+title = "An old Chromebook cannot be recovered"
+stage = "firmware"
+support = "handoff"
+fix = "Some old models have no recovery any more. Ask the manufacturer."
+source = "https://support.google.com/chromebook/answer/1080595"
+reviewed = "2026-12-24"

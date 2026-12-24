@@ -1,0 +1,128 @@
+group = "Arch, EndeavourOS, Manjaro"
+families = ["arch"]
+
+[[problem]]
+id = "ARCH-01"
+title = "GRUB stops at 'grub rescue>'"
+stage = "loader"
+support = "assisted"
+fix = "GRUB cannot find its own files. `grub-install` with the whole disk as `--device` writes them again. Then `grub-mkconfig -o /boot/grub/grub.cfg`."
+care = "Mount /boot and the EFI partition first, and match the mode."
+seen = [
+  "grub rescue>",
+  "normal\\.mod",
+  "unknown filesystem",
+  "no such (device|partition)",
+  "file .*/i386-pc/.* not found",
+  "welcome to grub",
+]
+source = "https://wiki.archlinux.org/title/GRUB"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ARCH-02"
+title = "grub-mkconfig fails inside the system"
+stage = "loader"
+support = "assisted"
+fix = "`grub-probe` needs the real partitions. Use the `chroot` form with the --mount options from the report, and add the disk with --device."
+care = "This rarely means that the disk is damaged."
+seen = [
+  "grub-probe",
+  "failed to get canonical path",
+]
+source = "https://wiki.archlinux.org/title/GRUB"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ARCH-03"
+title = "The initramfs lacks drivers after a move to other hardware"
+stage = "kernel"
+support = "assisted"
+fix = "Start the fallback image if the menu has one. Then build the image again: `mkinitcpio -P`. Add the driver that the report names to MODULES in /etc/mkinitcpio.conf."
+seen = [
+  "unable to find root device",
+]
+source = "https://wiki.archlinux.org/title/Mkinitcpio"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ARCH-04"
+title = "No keyboard for the passphrase"
+stage = "kernel"
+support = "assisted"
+fix = "Put `keyboard` before `autodetect` in HOOKS in /etc/mkinitcpio.conf, then `mkinitcpio -P`."
+care = "It looks like a wrong passphrase but is not."
+seen = [
+  "keyboard (does not|doesn.?t) work",
+]
+source = "https://wiki.archlinux.org/title/Mkinitcpio"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ARCH-05"
+title = "The root= option is wrong"
+stage = "kernel"
+support = "assisted"
+fix = "Match it with the UUID in `rescue read lsblk`, in /etc/default/grub or the entry of the loader. Then write the menu again."
+care = "Keep rootflags=subvol=, cryptdevice= and rd.luks options."
+seen = [
+  "waiting .* seconds for device",
+  "failed to mount .* on real root",
+]
+source = "https://wiki.archlinux.org/title/Mkinitcpio"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ARCH-06"
+title = "The boot loader has no entry for the system"
+stage = "loader"
+support = "assisted"
+fix = "For systemd-boot, write loader/entries/NAME.conf on the EFI partition with title, linux, initrd and options. Take the root option from the report."
+care = "Do not replace systemd-boot or Limine with GRUB."
+seen = [
+  "no loader found",
+  "could not find any (boot )?entr",
+]
+source = "https://wiki.archlinux.org/title/Systemd-boot"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ARCH-07"
+title = "The boot loader cannot open the kernel"
+stage = "loader"
+support = "assisted"
+fix = "The path in the entry must exist on the partition that the loader reads. systemd-boot reads only the EFI partition and an extended boot partition on the same disk. Reinstall or copy the kernel there, or correct the path."
+seen = [
+  "error loading .*vmlinuz",
+  "file .*(vmlinuz|initr).* not found",
+  "you need to load the kernel first",
+  "error preparing initrd",
+]
+source = "https://wiki.archlinux.org/title/Systemd-boot"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ARCH-08"
+title = "Limine cannot find the kernel"
+stage = "loader"
+support = "assisted"
+fix = "Compare the paths in limine.conf with the files. Limine reads FAT and little else, so the kernel must be on such a partition even if the root is Btrfs."
+seen = [
+  "limine",
+  "panic: .*(failed to open|not found)",
+]
+source = "https://wiki.archlinux.org/title/Limine"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ARCH-09"
+title = "Limine lists old snapshots"
+stage = "loader"
+support = "diagnose"
+fix = "Find the tool that writes the entries, such as limine-snapper-sync, and run it again after the kernels are correct."
+seen = [
+  "snapshot.*limine",
+  "limine.*snapshot",
+]
+source = "https://wiki.archlinux.org/title/Limine"
+reviewed = "not re-read"

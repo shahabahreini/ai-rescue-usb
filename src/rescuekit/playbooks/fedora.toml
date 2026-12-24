@@ -1,0 +1,143 @@
+group = "Fedora, RHEL, Rocky, AlmaLinux"
+families = ["fedora"]
+
+[[problem]]
+id = "RPM-01"
+title = "GRUB's menu is missing or damaged"
+stage = "loader"
+support = "assisted"
+fix = "`grub2-mkconfig -o /boot/grub2/grub.cfg`. The entries themselves are files in /boot/loader/entries. If those are missing, `kernel-install add VERSION /lib/modules/VERSION/vmlinuz` writes one."
+care = "Not to the EFI partition on Fedora 34 and later."
+seen = [
+  "minimal bash-like line editing",
+  "^grub>",
+]
+source = "https://fedoraproject.org/wiki/GRUB_2"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "RPM-02"
+title = "GRUB's start file on the EFI partition is wrong"
+stage = "loader"
+support = "assisted"
+fix = "It should only point to the real menu: search for the UUID of the /boot filesystem, set prefix, and `configfile $prefix/grub.cfg`. Write it with `write-file`, or remove it and reinstall grub2-common."
+care = "Never write a full menu there."
+source = "https://fedoraproject.org/wiki/GRUB_2"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "RPM-03"
+title = "shim or GRUB on the EFI partition is damaged"
+stage = "firmware"
+support = "assisted"
+fix = "With a network: `dnf reinstall shim-* grub2-efi-* grub2-common`, proposed as `chroot` with `--network` and the EFI partition mounted."
+care = "Do not use grub2-install on UEFI. It replaces the signed loader."
+seen = [
+  "failed to open.*grubx64\\.efi",
+  "start_image\\(\\) returned",
+  "import_mok_state",
+]
+source = "https://fedoraproject.org/wiki/GRUB_2"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "RPM-04"
+title = "The initramfs waits for a root device that does not exist"
+stage = "kernel"
+support = "assisted"
+fix = "Compare root= and rd.lvm.lv= in the report with the real devices. Correct GRUB_CMDLINE_LINUX in /etc/default/grub and the options in /boot/loader/entries."
+care = "The initramfs itself can be fine."
+seen = [
+  "dracut.*(warning|timeout)",
+  "entering emergency mode",
+  "dracut:/#",
+  "/dev/.* does not exist",
+  "dracut emergency shell",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "RPM-05"
+title = "The kernel waits for a missing swap or resume device"
+stage = "kernel"
+support = "assisted"
+fix = "Correct resume= or the swap volume in rd.lvm.lv=, then write the menu again."
+care = "This is not a problem of the root disk."
+seen = [
+  "resume.*(does not exist|timed out)",
+  "waiting for .*(swap|resume)",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "RPM-06"
+title = "Startup is stopped on purpose"
+stage = "kernel"
+support = "assisted"
+fix = "An option such as rd.break or a rescue target was left behind. Remove it from the menu entry, /etc/default/grub or default.target."
+care = "Keep entries that are meant for recovery."
+seen = [
+  "rd\\.break",
+  "you are in (rescue|emergency) mode",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "RPM-07"
+title = "Kernel, modules and initramfs do not belong together"
+stage = "kernel"
+support = "assisted"
+fix = "`depmod VERSION`, then build the initramfs for that version. If the modules are missing, reinstall the kernel package or start an older kernel."
+care = "Never use the version of the rescue stick."
+seen = [
+  "failed to (load|start).*(kernel )?modules",
+  "module .* not found",
+  "unknown symbol",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "RPM-08"
+title = "A new kernel does not work"
+stage = "kernel"
+support = "assisted"
+fix = "Start the previous kernel from the menu. Make it the default with `grubby --set-default /boot/vmlinuz-VERSION`."
+care = "Keep its entry."
+source = "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "RPM-09"
+title = "GRUB and its modules have different versions"
+stage = "loader"
+support = "assisted"
+fix = "Install GRUB again so that both parts come from the same package. On BIOS: `grub2-install DISK`. On UEFI, reinstall the packages."
+care = "This is not a fault of the menu."
+seen = [
+  "symbol .* not found",
+  "error: symbol",
+  "grub_.*not found",
+  "incompatible license",
+  "version mismatch",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-vm-boot-error"
+reviewed = "not re-read"
+
+[[problem]]
+id = "RPM-10"
+title = "The /boot filesystem is damaged"
+stage = "loader"
+support = "assisted"
+fix = "Check the disk, then repair the filesystem before anything else."
+care = "Stop if the disk is failing."
+seen = [
+  "error: (invalid|unknown) filesystem",
+  "attempt to read or write outside",
+  "error: failure reading sector",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-vm-boot-error"
+reviewed = "not re-read"

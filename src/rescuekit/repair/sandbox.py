@@ -11,6 +11,7 @@ from rescuekit.core.command import CommandResult, run_command
 from rescuekit.core.models import BlockDevice
 from rescuekit.core.paths import DATA_ROOT, RUN_DIR
 
+RESOLV_CONF = Path("/etc/resolv.conf")
 REPAIR_TIMEOUT = 6 * 60 * 60
 _CAPABILITIES = "~CAP_SYS_MODULE CAP_SYS_PTRACE CAP_SYS_BOOT CAP_NET_ADMIN CAP_BPF CAP_MKNOD"
 
@@ -22,11 +23,12 @@ def sandbox_argv(
     *,
     root: Path | None = None,
     writable: Iterable[str] = (),
+    network: bool = False,
 ) -> list[str]:
     properties = [
         "DevicePolicy=closed",
         *(f"DeviceAllow={device.path} rw" for device in devices),
-        "PrivateNetwork=yes",
+        f"PrivateNetwork={'no' if network else 'yes'}",
         "PrivateTmp=yes",
         "NoNewPrivileges=yes",
         # Not ProtectKernelModules: it hides /usr/lib/modules, which mkinitcpio has to read.
@@ -45,6 +47,9 @@ def sandbox_argv(
         ]
     else:
         properties += [f"RootDirectory={root}", "MountAPIVFS=yes"]
+        if network:
+            # The system's own file usually points to a service that is not running here.
+            properties.append(f"BindReadOnlyPaths={RESOLV_CONF.resolve()}:/etc/resolv.conf")
     command = ["systemd-run", "--quiet", "--collect", "--wait", "--pipe", "--service-type=exec"]
     command += [f"--unit={unit}", "--setenv=LC_ALL=C.UTF-8"]
     command += [f"--property={item}" for item in properties]
@@ -57,8 +62,9 @@ def run_sandboxed(
     devices: Iterable[BlockDevice],
     *,
     root: Path | None = None,
+    network: bool = False,
 ) -> CommandResult:
-    command = sandbox_argv(unit, argv, devices, root=root)
+    command = sandbox_argv(unit, argv, devices, root=root, network=network)
     result = run_command(command, timeout=REPAIR_TIMEOUT + 60)
     # If systemd-run itself was interrupted, the unit must not go on writing.
     run_command(["systemctl", "stop", f"{unit}.service"], timeout=60)

@@ -1,0 +1,82 @@
+group = "Debian, Ubuntu, Mint"
+families = ["debian", "pop"]
+
+[[problem]]
+id = "DEB-01"
+title = "GRUB is damaged after another system was installed"
+stage = "loader"
+support = "assisted"
+fix = "If GRUB itself is gone, use `grub-install` for the mode of the installation (`i386-pc` or `x86_64-efi`), then `grub-mkconfig -o /boot/grub/grub.cfg`."
+care = "Match the mode and the installed GRUB package."
+source = "https://www.debian.org/doc/manuals/debian-reference/ch03.en.html"
+reviewed = "not re-read"
+
+[[problem]]
+id = "DEB-02"
+title = "A new kernel does not start"
+stage = "kernel"
+support = "assisted"
+fix = "Choose the older kernel under 'Advanced options' in the boot menu. If that works, build the initramfs of the new one again: `update-initramfs -c -k VERSION`."
+care = "Keep the kernel that works."
+seen = [
+  "advanced options",
+]
+source = "https://kernel-team.pages.debian.net/kernel-handbook/ch-initramfs.html"
+reviewed = "not re-read"
+
+[[problem]]
+id = "DEB-03"
+title = "The initramfs is missing or wrong"
+stage = "kernel"
+support = "assisted"
+fix = "`update-initramfs -c -k VERSION`, with a version that is listed in the report."
+care = "Name the installed version. The rescue stick runs another kernel."
+seen = [
+  "update-initramfs",
+]
+source = "https://kernel-team.pages.debian.net/kernel-handbook/ch-initramfs.html"
+reviewed = "not re-read"
+
+[[problem]]
+id = "DEB-04"
+title = "The initramfs cannot find the system disk"
+stage = "kernel"
+support = "assisted"
+fix = "The report says which driver or tool the initramfs lacks. Add the module to /etc/initramfs-tools/modules (or the hook to mkinitcpio.conf, or `add_drivers` for dracut), then build it again."
+care = "A wrong UUID gives the same message. Check that first."
+seen = [
+  "gave up waiting for (root|suspend)",
+  "\\(initramfs\\)",
+  "alert!.*does not exist",
+  "dropping to a shell",
+  "unable to find root device",
+]
+source = "https://kernel-team.pages.debian.net/kernel-handbook/ch-initramfs.html"
+reviewed = "not re-read"
+
+[[problem]]
+id = "DEB-05"
+title = "The root filesystem cannot be opened"
+stage = "services"
+support = "assisted"
+fix = "Read `rescue read fs-check DEVICE` and the disk health. Then repair the filesystem with its own tool: `e2fsck -p`, `xfs_repair`, or for Btrfs first `btrfs rescue`."
+care = "A `chroot` repair is impossible until this works. Never repair a failing disk before it was copied."
+seen = [
+  "structure needs cleaning",
+  "unexpected inconsistency",
+  "superblock",
+  "run fsck manually",
+  "can't read superblock",
+]
+source = "https://www.debian.org/doc/manuals/debian-reference/ch03.en.html"
+reviewed = "not re-read"
+
+[[problem]]
+id = "DEB-06"
+title = "The kernel was repaired but the menu is still wrong"
+stage = "loader"
+support = "assisted"
+fix = "Mount /boot and the EFI partition as the report shows, then `grub-mkconfig -o /boot/grub/grub.cfg`."
+care = "If they are not mounted, the files land in the wrong place."
+source = "https://www.debian.org/doc/manuals/debian-reference/ch03.en.html"
+reviewed = "not re-read"

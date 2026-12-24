@@ -8,7 +8,7 @@ import stat
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from rescuekit.broker.readers import resolve_target_path
 from rescuekit.core.command import run_command
@@ -20,7 +20,7 @@ from rescuekit.core.models import (
     ProposalRecord,
     ProposalStatus,
 )
-from rescuekit.core.paths import APPROVAL_LOCK, REPAIR_ROOT
+from rescuekit.core.paths import APPROVAL_LOCK, REPAIR_ROOT, TARGET_ROOT
 from rescuekit.core.text import show_command, visible
 from rescuekit.diagnostics import smart
 from rescuekit.disks.devices import (
@@ -38,9 +38,10 @@ from rescuekit.disks.mounts import (
     is_hibernated_windows,
     is_mounted,
     mount_read_only,
+    subvolume_option,
     unmount,
 )
-from rescuekit.repair.backup import backup_folder, create_backup
+from rescuekit.repair.backup import backup_folder, backup_system_files, create_backup
 from rescuekit.repair.proposals import (
     ProposalStore,
     erases_data,
@@ -48,6 +49,8 @@ from rescuekit.repair.proposals import (
     involved_devices,
 )
 from rescuekit.repair.sandbox import run_sandboxed
+from rescuekit.systems.layout import place
+from rescuekit.systems.selection import deselected
 
 Progress = Callable[[str], None]
 _MAX_RESULT = 100_000
@@ -74,11 +77,17 @@ class Review:
 def describe_action(proposal: Proposal) -> str:
     """The exact command, with nothing hidden."""
     if proposal.kind is ProposalKind.WRITE_FILE:
-        return f"Write {visible(proposal.file_path)} on {proposal.target}"
+        where = place(proposal.target, proposal.subvolume)
+        return f"Write {visible(proposal.file_path)} on {visible(where)}"
     text = show_command(proposal.argv)
     if proposal.kind is ProposalKind.CHROOT:
-        mounts = [f"{item.device} on {visible(item.path)}" for item in proposal.mounts]
-        text += "\nRuns inside: " + ", ".join([f"{proposal.target} on /", *mounts])
+        mounts = [
+            f"{visible(place(item.device, item.subvolume))} on {visible(item.path)}"
+            for item in proposal.mounts
+        ]
+        root = visible(place(proposal.target, proposal.subvolume))
+        text += "\nRuns inside: " + ", ".join([f"{root} on /", *mounts])
+        text += "\nNetwork: " + ("YES" if proposal.network else "no")
     if proposal.devices:
         text += "\nAlso opens: " + ", ".join(proposal.devices)
     return text
@@ -95,14 +104,19 @@ def _check_devices(proposal: Proposal, devices: list[BlockDevice]) -> list[Block
     if boot and any(disk.path == boot.path for disk in proposal.disks):
         raise RefusedError("The rescue stick itself cannot be a target.")
     affected = {i.path: i for d in involved for i in (d, *descendants(d, devices))}
-    if busy := [item.path for item in affected.values() if item.mountpoints]:
+    # The selected system is only open for reading, and is closed while a repair runs.
+    if busy := [
+        item.path
+        for item in affected.values()
+        if any(not Path(point).is_relative_to(TARGET_ROOT) for point in item.mountpoints)
+    ]:
         raise RefusedError(f"{', '.join(busy)} is mounted. Unmount it first.")
     return involved
 
 
 @contextmanager
-def _temporary_mount(device: BlockDevice) -> Iterator[Path]:
-    mount_read_only(device, REPAIR_ROOT)
+def _temporary_mount(device: BlockDevice, subvolume: str = "") -> Iterator[Path]:
+    mount_read_only(device, REPAIR_ROOT, subvolume)
     try:
         yield REPAIR_ROOT
     finally:
@@ -147,6 +161,12 @@ def review(store: ProposalStore, proposal_id: str) -> Review:
         warnings.append(
             "This runs a program from the broken disk. Reject it if you do not trust it."
         )
+    if proposal.network:
+        warnings.append("That program can use the network. Allow it only to install packages.")
+    if any(item.startswith(("--delete-bootnum", "-B", "-b")) for item in proposal.argv[1:]) and (
+        PurePosixPath(proposal.argv[0]).name == "efibootmgr"
+    ):
+        warnings.append("This changes or removes a firmware entry. Another system may need it.")
     if len(proposal.disks) > 1:
         warnings.append(f"This opens {len(proposal.disks)} disks for writing.")
     folder, durable = backup_folder()
@@ -156,7 +176,8 @@ def review(store: ProposalStore, proposal_id: str) -> Review:
         record,
         describe_action(proposal),
         tuple(disk_id(disk) for disk in proposal.disks),
-        f"Partition tables, LUKS headers and EFI partition, to {folder / proposal.id}",
+        f"Partition tables, LUKS headers, firmware entries, EFI partition, /etc and /boot, to "
+        f"{folder / proposal.id}",
         tuple(warnings),
         blocked,
     )
@@ -176,10 +197,10 @@ def _single_approval() -> Iterator[None]:
 
 
 @contextmanager
-def _writable_mount(device: BlockDevice, path: Path) -> Iterator[None]:
+def _writable_mount(device: BlockDevice, path: Path, subvolume: str) -> Iterator[None]:
     if device.fstype not in FILESYSTEMS:
         raise RefusedError(f"{device.path} has no filesystem that can be mounted for a repair.")
-    options = "rw,nosuid,nodev"
+    options = ",".join(("rw,nosuid,nodev", *subvolume_option(device, subvolume)))
     driver = FILESYSTEMS[device.fstype][0]
     run_command(["mount", "-t", driver, "-o", options, device.path, str(path)], check=True)
     try:
@@ -196,19 +217,20 @@ def _repair_root(proposal: Proposal, devices: list[BlockDevice]) -> Iterator[Pat
     REPAIR_ROOT.mkdir(parents=True, exist_ok=True)
 
     @contextmanager
-    def nested(remaining: list[tuple[str, str]]) -> Iterator[None]:
+    def nested(remaining: list[tuple[str, str, str]]) -> Iterator[None]:
         if not remaining:
             yield
             return
-        (device, where), rest = remaining[0], remaining[1:]
+        (device, subvolume, where), rest = remaining[0], remaining[1:]
         path = REPAIR_ROOT if where == "/" else resolve_target_path(where, REPAIR_ROOT)
         if not path.is_dir():
             raise RescueError(f"{where} does not exist on the target.")
-        with _writable_mount(get_device(device, devices), path), nested(rest):
+        with _writable_mount(get_device(device, devices), path, subvolume), nested(rest):
             yield
 
     extra = sorted(proposal.mounts, key=lambda item: item.path.count("/"))
-    with nested([(proposal.target, "/"), *((item.device, item.path) for item in extra)]):
+    others = [(item.device, item.subvolume, item.path) for item in extra]
+    with nested([(proposal.target, proposal.subvolume, "/"), *others]):
         yield REPAIR_ROOT
 
 
@@ -248,7 +270,7 @@ def diff_text(old: str, new: str) -> str:
 def preview_file(proposal: Proposal) -> str:
     """The change a file proposal makes, read from the disk without changing it."""
     device = get_device(proposal.target)
-    with _temporary_mount(device) as root:
+    with _temporary_mount(device, proposal.subvolume) as root:
         path = resolve_target_path(proposal.file_path, root)
         old = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
     return diff_text(old, proposal.file_content)
@@ -265,9 +287,12 @@ def _execute(
         result = run_sandboxed(unit, proposal.argv, reachable.values())
         return result.returncode, result.stdout + result.stderr
     with _repair_root(proposal, devices) as root:
+        backup_system_files(root, backups)
         if proposal.kind is ProposalKind.WRITE_FILE:
             return 0, _write_file(proposal, root, backups)
-        result = run_sandboxed(unit, proposal.argv, reachable.values(), root=root)
+        result = run_sandboxed(
+            unit, proposal.argv, reachable.values(), root=root, network=proposal.network
+        )
         return result.returncode, result.stdout + result.stderr
 
 
@@ -303,7 +328,7 @@ def approve_proposal(
         store.save(record)
         try:
             progress("Running the repair")
-            with allow_writes(involved):
+            with deselected(), allow_writes(involved):
                 code, output = _execute(proposal, involved, devices, backups[0].parent)
             progress("Locking the disks")
             if unlocked := [disk.path for disk in proposal.disks if not is_locked(disk.path)]:

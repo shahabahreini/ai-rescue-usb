@@ -7,10 +7,17 @@ from textual.containers import VerticalScroll
 from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
-from rescuekit.core.models import DiagnosticReport, Severity
+from rescuekit.core.models import DiagnosticReport, Finding, Severity
 from rescuekit.core.text import visible
 from rescuekit.diagnostics.collectors import COLLECTORS
-from rescuekit.diagnostics.report import collect_report, load_report, write_report
+from rescuekit.diagnostics.report import (
+    collect_report,
+    load_report,
+    save_symptom,
+    write_report,
+)
+from rescuekit.playbooks import all_playbooks
+from rescuekit.tui.dialogs import TextDialog
 from rescuekit.tui.views.base import View
 
 _LABELS = {
@@ -26,9 +33,19 @@ def _plain(text: str) -> str:
     return visible(text, keep_newlines=True).replace("[", r"\[")
 
 
+def _explain(finding: Finding) -> str:
+    """The finding, and what the catalogue says about repairing it."""
+    text = f"{finding.title}\n\n{finding.detail}"
+    book = all_playbooks().get(finding.playbook)
+    return f"{text}\n\n{book.text()}" if book else text
+
+
 class DiagnoseView(View):
     TITLE = "Diagnose"
-    BINDINGS = [Binding("r", "run", "Run diagnosis")]
+    BINDINGS = [
+        Binding("r", "run", "Run diagnosis"),
+        Binding("s", "describe", "What do you see?"),
+    ]
     DEFAULT_CSS = """
     DiagnoseView OptionList { height: 1fr; }
     DiagnoseView VerticalScroll { height: 1fr; border-top: solid $secondary; }
@@ -38,7 +55,11 @@ class DiagnoseView(View):
         yield Static("", classes="message")
         yield OptionList(id="findings")
         with VerticalScroll(can_focus=True):
-            yield Static("Press R to run the diagnosis. It changes nothing.", id="detail")
+            yield Static(
+                "Press R to run the diagnosis. It changes nothing.\n"
+                "Press S to describe what the screen shows when the PC fails.",
+                id="detail",
+            )
 
     def on_mount(self) -> None:
         self._details: list[str] = []
@@ -51,7 +72,7 @@ class DiagnoseView(View):
         self._details = []
         for finding in report.findings:
             findings.add_option(Option(f"{_LABELS[finding.severity]} {_plain(finding.title)}"))
-            self._details.append(f"{_plain(finding.title)}\n\n{_plain(finding.detail)}")
+            self._details.append(_plain(_explain(finding)))
         for section in report.sections:
             findings.add_option(Option(f"[$text-muted]Details [/] {section.title}"))
             self._details.append(_plain(section.text))
@@ -74,3 +95,15 @@ class DiagnoseView(View):
             return report
 
         self.in_background("Starting the diagnosis", work, self.show_report)
+
+    def action_describe(self) -> None:
+        def answered(text: str | None) -> None:
+            if text is not None:
+                save_symptom(text)
+                self.action_run()
+
+        question = (
+            "What does the screen show when the PC fails? Type the message as exactly as you can, "
+            "or describe it: a black screen, a menu that comes back, a restart."
+        )
+        self.app.push_screen(TextDialog("What do you see?", question, "Diagnose"), answered)

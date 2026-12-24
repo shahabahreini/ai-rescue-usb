@@ -3,6 +3,7 @@
 import gzip
 import os
 import shutil
+import tarfile
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -12,8 +13,8 @@ from rescuekit.core.models import BlockDevice
 from rescuekit.core.paths import BACKUP_DIR, DATA_ROOT
 from rescuekit.disks.devices import ancestors, descendants, physical_disks
 from rescuekit.disks.mounts import is_mounted
+from rescuekit.systems.layout import ESP_TYPE
 
-ESP_TYPE = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
 _EDGE = 1024 * 1024  # covers the MBR, both GPT copies and the usual boot loader gap
 _CHUNK = 4 * 1024 * 1024
 _RESERVE = 256 * 1024 * 1024
@@ -79,6 +80,37 @@ def _backup_partition(device: BlockDevice, folder: Path) -> Path:
     return image
 
 
+def _backup_firmware_entries(folder: Path) -> list[Path]:
+    entries = run_command(["efibootmgr", "--verbose"])
+    if not entries.ok or not entries.stdout:
+        return []  # BIOS mode has none
+    path = folder / "firmware-entries.txt"
+    path.write_text(entries.stdout, encoding="utf-8")
+    return [path]
+
+
+def backup_system_files(root: Path, folder: Path) -> list[Path]:
+    """/etc and /boot of the system that is about to be changed."""
+    made = []
+    for name in ("etc", "boot"):
+        source = root / name
+        if not source.is_dir():
+            continue
+        size = sum(
+            path.lstat().st_size
+            for path in source.rglob("*")
+            if path.is_file(follow_symlinks=False)
+        )
+        if shutil.disk_usage(folder).free < size + _RESERVE:
+            raise RescueError(f"There is not enough free space to back up /{name}.")
+        target = folder / f"{name}.tar.gz"
+        with tarfile.open(target, "x:gz", compresslevel=1) as archive:
+            archive.add(source, arcname=name)
+        target.chmod(0o600)
+        made.append(target)
+    return made
+
+
 def create_backup(
     name: str, targets: Iterable[BlockDevice], devices: Iterable[BlockDevice]
 ) -> list[Path]:
@@ -101,6 +133,7 @@ def create_backup(
     }
     made += [_backup_luks(i, folder) for i in related.values() if i.fstype == "crypto_LUKS"]
     made += [_backup_partition(i, folder) for i in chosen if i.partition_type == ESP_TYPE]
+    made += _backup_firmware_entries(folder)
     run_command(["sync"], timeout=300)
     if empty := [path for path in made if path.stat().st_size == 0]:
         raise RescueError(f"The backup file {empty[0].name} is empty.")

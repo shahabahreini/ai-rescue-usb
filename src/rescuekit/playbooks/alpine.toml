@@ -1,0 +1,97 @@
+group = "Alpine"
+families = ["alpine"]
+
+[[problem]]
+id = "ALP-01"
+title = "The initramfs is missing or wrong"
+stage = "kernel"
+support = "assisted"
+fix = "`mkinitfs VERSION`, with the version from the report, such as 6.12.8-0-lts."
+care = "mkinitcpio and update-initramfs do not exist here."
+seen = [
+  "mounting .* on /sysroot failed",
+  "mounting root.*failed",
+]
+source = "https://wiki.alpinelinux.org/wiki/Initramfs_init"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ALP-02"
+title = "The initramfs cannot open a Btrfs root"
+stage = "kernel"
+support = "assisted"
+fix = "Add `btrfs` to features in /etc/mkinitfs/mkinitfs.conf, then run mkinitfs."
+source = "https://wiki.alpinelinux.org/wiki/Btrfs"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ALP-03"
+title = "Btrfs volumes are not found later in startup"
+stage = "services"
+support = "assisted"
+fix = "Enable the service that scans for Btrfs: `rc-update add btrfs-scan boot`."
+care = "This is after the initramfs, so mkinitfs does not help."
+source = "https://wiki.alpinelinux.org/wiki/Btrfs"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ALP-04"
+title = "Settings or packages vanish after a restart"
+stage = "services"
+support = "diagnose"
+fix = "A diskless installation keeps changes only after `lbu commit`. Check for the .apkovl.tar.gz file and the package cache on its stick."
+care = "A disk installation works differently."
+seen = [
+  "apkovl",
+  "lbu",
+]
+source = "https://wiki.alpinelinux.org/wiki/Diskless_Mode"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ALP-05"
+title = "Kernel and boot files of a diskless system do not fit"
+stage = "loader"
+support = "diagnose"
+fix = "Update the medium with `update-kernel /media/DEVICE/boot`."
+care = "Make sure it is the medium the PC starts from."
+seen = [
+  "modloop",
+]
+source = "https://wiki.alpinelinux.org/wiki/Diskless_Mode"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ALP-06"
+title = "extlinux cannot read the ext4 filesystem"
+stage = "loader"
+support = "diagnose"
+fix = "Older extlinux versions cannot read the ext4 features 64bit and metadata_csum. Use a separate /boot without them, or GRUB."
+care = "Do not format anything for this."
+seen = [
+  "extlinux",
+  "syslinux.*boot:",
+  "failed to load ldlinux",
+]
+source = "https://wiki.alpinelinux.org/wiki/Diskless_Mode"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ALP-07"
+title = "The Secure Boot image or its hook is wrong"
+stage = "firmware"
+support = "diagnose"
+fix = "Check /etc/kernel-hooks.d and that the signed image on the EFI partition is newer than the kernel."
+care = "The steps differ between releases."
+source = "https://wiki.alpinelinux.org/wiki/UEFI_Secure_Boot"
+reviewed = "not re-read"
+
+[[problem]]
+id = "ALP-08"
+title = "A kernel built at home fails"
+stage = "kernel"
+support = "diagnose"
+fix = "Start the packaged kernel. Then compare modules, initramfs and the menu entry of the other."
+care = "Keep a kernel that works."
+source = "https://wiki.alpinelinux.org/wiki/Custom_Kernel"
+reviewed = "not re-read"

@@ -43,8 +43,20 @@ def mount_options_for(fstype: str) -> str:
     return ",".join(("ro", *FILESYSTEMS[fstype][1], *_HARDENING))
 
 
-def mount_read_only(device: BlockDevice, mountpoint: Path = TARGET_ROOT) -> None:
-    options = mount_options_for(device.fstype)
+def subvolume_option(device: BlockDevice, subvolume: str) -> tuple[str, ...]:
+    if not subvolume:
+        return ()
+    if device.fstype != "btrfs":
+        raise RefusedError(f"{device.path} is not Btrfs, so it has no subvolumes.")
+    if "," in subvolume or ".." in subvolume.split("/"):
+        raise RefusedError("That is not a subvolume.")
+    return (f"subvol=/{subvolume.strip('/')}",)
+
+
+def mount_read_only(
+    device: BlockDevice, mountpoint: Path = TARGET_ROOT, subvolume: str = ""
+) -> None:
+    options = ",".join((mount_options_for(device.fstype), *subvolume_option(device, subvolume)))
     if not device.read_only:
         raise RefusedError(f"{device.path} is not locked, so it was not mounted.")
     if is_mounted(mountpoint):

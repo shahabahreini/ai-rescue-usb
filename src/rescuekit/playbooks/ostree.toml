@@ -1,0 +1,45 @@
+group = "Fedora Atomic and other OSTree systems"
+families = ["ostree"]
+
+[[problem]]
+id = "OST-01"
+title = "The current deployment fails after an update"
+stage = "services"
+support = "diagnose"
+fix = "Choose the previous deployment in the boot menu."
+care = "The root is not an ordinary system. Do not repair it with chroot, dnf or grub2-mkconfig."
+source = "https://docs.fedoraproject.org/en-US/iot/applying-updates-UG/"
+reviewed = "not re-read"
+
+[[problem]]
+id = "OST-02"
+title = "The next start goes back to the broken deployment"
+stage = "services"
+support = "diagnose"
+fix = "From the deployment that works: `rpm-ostree rollback`, then restart. Check with `rpm-ostree status`."
+source = "https://docs.fedoraproject.org/en-US/iot/applying-updates-UG/"
+reviewed = "not re-read"
+
+[[problem]]
+id = "OST-03"
+title = "An older version than the previous one is needed"
+stage = "services"
+support = "diagnose"
+fix = "`rpm-ostree deploy VERSION` fetches a certain version. It needs a network."
+care = "Different from a rollback."
+source = "https://docs.fedoraproject.org/en-US/fedora-silverblue/_attachments/silverblue-cheatsheet.pdf"
+reviewed = "not re-read"
+
+[[problem]]
+id = "OST-04"
+title = "The rollback also ends in emergency mode"
+stage = "services"
+support = "assisted"
+fix = "Both deployments share /etc/fstab, /var and the disk. Check those, and the ostree= option in /boot/loader/entries."
+care = "Reports show this happens, without one common cause."
+seen = [
+  "ostree-prepare-root",
+  "sysroot.*ostree",
+]
+source = "https://discussion.fedoraproject.org/t/silverblue-rollback-fails-forced-into-emergency-mode/141293"
+reviewed = "not re-read"

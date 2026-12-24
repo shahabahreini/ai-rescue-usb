@@ -48,11 +48,13 @@ def _read(args: argparse.Namespace) -> int:
     if not args.operation or args.operation == "help":
         print(send_request({"action": "operations"}))
         return 0
+    argument = " ".join(args.argument)
     if args.operation == "status":
-        print(send_request({"action": "status", "id": args.argument or ""}))
+        print(send_request({"action": "status", "id": argument}))
         return 0
     names = {"ls": "path", "cat": "path", "tail": "path", "journal": "priority"}
-    values = {names.get(args.operation, "device"): args.argument} if args.argument else {}
+    names |= {"playbook": "id", "playbooks": "text"}
+    values = {names.get(args.operation, "device"): argument} if argument else {}
     print(send_request({"action": "read", "operation": args.operation, "args": values}))
     return 0
 
@@ -72,6 +74,7 @@ def _propose(args: argparse.Namespace) -> int:
         proposal["file_content"] = Path(args.content_from).read_text(encoding="utf-8")
     else:
         proposal["argv"] = args.command
+        proposal["network"] = args.network
     print(send_request({"action": "propose", "proposal": proposal}))
     return 0
 
@@ -98,13 +101,16 @@ def _approve(_args: argparse.Namespace) -> int:
 
 def _diagnose(args: argparse.Namespace) -> int:
     _need_root()
-    from rescuekit.diagnostics.report import collect_report, write_report
+    from rescuekit.diagnostics.report import collect_report, save_symptom, write_report
 
+    if args.seen is not None:
+        save_symptom(args.seen)
     report = collect_report()
     write_report(report)
     if not args.quiet:
         for finding in report.findings:
-            print(f"[{finding.severity}] {finding.title}\n    {finding.detail}".rstrip())
+            book = f" ({finding.playbook})" if finding.playbook else ""
+            print(f"[{finding.severity}] {finding.title}{book}\n    {finding.detail}".rstrip())
     return 0
 
 
@@ -159,7 +165,7 @@ def build_parser() -> argparse.ArgumentParser:
         "read", _read, "Read from the broken computer. Without arguments, list what is available"
     )
     read.add_argument("operation", nargs="?")
-    read.add_argument("argument", nargs="?")
+    read.add_argument("argument", nargs="*")
 
     propose = add("propose", _propose, "Ask the operator to approve a repair")
     kinds = propose.add_subparsers(dest="kind", required=True, parser_class=CommandParser)
@@ -179,6 +185,7 @@ def build_parser() -> argparse.ArgumentParser:
                 "--content-from", required=True, help="local file with the new content"
             )
         else:
+            sub.add_argument("--network", action="store_true", help="to install packages (chroot)")
             sub.add_argument("command", nargs="+", metavar="-- COMMAND")
 
     pending = add("pending", _pending, "List repairs that wait for approval")
@@ -186,6 +193,7 @@ def build_parser() -> argparse.ArgumentParser:
     add("approve", _approve, "Review and approve repairs")
     diagnose = add("diagnose", _diagnose, "Write the diagnostic report")
     diagnose.add_argument("--quiet", action="store_true")
+    diagnose.add_argument("--seen", metavar="TEXT", help="what the screen shows when it fails")
     agent = add("agent", _agent, "Run one agent as the unprivileged user")
     agent.add_argument("agent")
     agent.add_argument("--login", action="store_true")

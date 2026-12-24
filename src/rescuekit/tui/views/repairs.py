@@ -8,8 +8,9 @@ from textual.screen import Screen
 from textual.widgets import Button, DataTable, Footer, Input, Static
 
 from rescuekit.core.errors import RescueError
-from rescuekit.core.models import ProposalKind, ProposalRecord, ProposalStatus
+from rescuekit.core.models import ProposalKind, ProposalRecord, ProposalStatus, Severity
 from rescuekit.core.text import human_size, visible
+from rescuekit.diagnostics.report import collect_report, write_report
 from rescuekit.repair.approval import (
     Review,
     approve_proposal,
@@ -147,7 +148,31 @@ class ReviewScreen(Screen[None]):
         self._text("#output", record.result or "(no output)")
         end = "finished" if ok else f"failed with exit code {record.returncode}"
         self._text("#question", f"The command {end}. All disks are locked again.")
+        if ok:
+            self._recheck()
         self.query_one("#back", Button).focus()
+
+    def _recheck(self) -> None:
+        """A command that succeeded is not yet a system that starts, so look again."""
+        done = "The command finished and all disks are locked again."
+        self._text("#question", f"{done} Checking the system.")
+
+        def work() -> None:
+            try:
+                report = collect_report()
+                write_report(report)
+            except (RescueError, OSError) as error:
+                self.app.call_from_thread(self._text, "#question", f"{done} {error}")
+                return
+            serious = {Severity.CRITICAL, Severity.WARNING}
+            left = [item.title for item in report.findings if item.severity in serious]
+            if left:
+                text = f"{done} Still reported: {'; '.join(visible(item) for item in left[:3])}"
+            else:
+                text = f"{done} No known problem is left. Restart to see whether the PC starts."
+            self.app.call_from_thread(self._text, "#question", text)
+
+        self.run_worker(work, thread=True)
 
     @on(Button.Pressed, "#back")
     def action_close(self) -> None:

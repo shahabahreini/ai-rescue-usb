@@ -9,6 +9,10 @@ LOCK_STATE_FILE = RUN_DIR / "lockdown.json"
 SOCKET_FILE = RUN_DIR / "broker.sock"
 PROPOSAL_DIR = RUN_DIR / "proposals"
 BACKUP_DIR = RUN_DIR / "backups"
+SYSTEMS_FILE = RUN_DIR / "systems.json"
+SELECTION_FILE = RUN_DIR / "selection.json"
+SYMPTOM_FILE = RUN_DIR / "symptom.txt"
+SCAN_ROOT = RUN_DIR / "scan"
 APPROVAL_LOCK = RUN_DIR / "approval.lock"
 
 TARGET_ROOT = Path("/mnt/target")

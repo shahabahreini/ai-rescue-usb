@@ -1,0 +1,94 @@
+group = "FreeBSD"
+families = ["freebsd"]
+
+[[problem]]
+id = "BSD-01"
+title = "The loader cannot find the kernel"
+stage = "loader"
+support = "handoff"
+fix = "At the loader prompt, `lsdev` and `ls /boot` show what it sees. `unload`, then `load /boot/kernel/kernel` and `boot`."
+care = "Use a FreeBSD stick for repairs. pfSense and OPNsense have their own recovery."
+seen = [
+  "can't load 'kernel'",
+  "can.?t find .*kernel",
+]
+source = "https://docs.freebsd.org/en/books/handbook/boot/"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "BSD-02"
+title = "A new kernel fails"
+stage = "kernel"
+support = "handoff"
+fix = "At the loader prompt: `unload`, `load /boot/kernel.old/kernel`, `boot`."
+care = "Keep /boot/kernel.old."
+source = "https://docs.freebsd.org/en/books/handbook/boot/"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "BSD-03"
+title = "A module or loader setting is wrong"
+stage = "kernel"
+support = "handoff"
+fix = "Correct /boot/loader.conf from single-user mode, `boot -s`."
+care = "Modules must match the kernel."
+seen = [
+  "loader\\.conf",
+  "kld_load",
+]
+source = "https://docs.freebsd.org/en/books/handbook/boot/"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "BSD-04"
+title = "The root filesystem cannot be mounted"
+stage = "kernel"
+support = "handoff"
+fix = "At `mountroot>`, `?` lists the disks. Give the right one, such as `ufs:/dev/ada0p2`, then correct /etc/fstab."
+care = "Linux names of disks do not apply."
+seen = [
+  "mountroot>",
+]
+source = "https://docs.freebsd.org/en/books/handbook/boot/"
+reviewed = "not re-read"
+
+[[problem]]
+id = "BSD-05"
+title = "UFS errors stop in single-user mode"
+stage = "services"
+support = "handoff"
+fix = "Run `fsck -y` in single-user mode, then `exit`."
+care = "Not with Linux tools."
+seen = [
+  "enter full pathname of shell",
+  "the following file system had an unexpected inconsistency",
+]
+source = "https://docs.freebsd.org/en/books/handbook/boot/"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "BSD-06"
+title = "A startup setting stops the system"
+stage = "services"
+support = "handoff"
+fix = "In single-user mode: `mount -u /`, `mount -a`, then correct /etc/rc.conf."
+care = "Appliances write this file themselves."
+seen = [
+  "rc\\.conf",
+]
+source = "https://docs.freebsd.org/en/books/handbook/boot/"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "BSD-07"
+title = "The wrong ZFS boot environment is active"
+stage = "loader"
+support = "handoff"
+fix = "Choose another in the loader menu, then `bectl list` and `bectl activate NAME`."
+care = "Use FreeBSD's own ZFS tools."
+seen = [
+  "bectl",
+  "boot environment",
+]
+source = "https://wiki.freebsd.org/NewZfsBootEnvMgmtLibAndTool"
+reviewed = "not re-read"

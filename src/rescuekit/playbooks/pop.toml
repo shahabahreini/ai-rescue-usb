@@ -1,0 +1,55 @@
+group = "Pop!_OS"
+families = ["pop"]
+
+[[problem]]
+id = "POP-01"
+title = "systemd-boot is missing or damaged"
+stage = "loader"
+support = "assisted"
+fix = "Mount the EFI partition at /boot/efi, then `bootctl --path=/boot/efi install --no-variables`, then `update-initramfs -c -k all`."
+care = "Pop!_OS on UEFI does not use GRUB. Do not install it."
+source = "https://system76.com/support/bootloader/"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "POP-02"
+title = "The kernel is missing on the EFI partition"
+stage = "loader"
+support = "assisted"
+fix = "kernelstub copies kernels from /boot to the EFI partition. `update-initramfs -c -k all` makes it copy them again."
+care = "A repair of /boot alone does not help."
+seen = [
+  "pop_os-current",
+]
+source = "https://system76.com/support/kernelstub/"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "POP-03"
+title = "The kernel options are wrong"
+stage = "kernel"
+support = "assisted"
+fix = "Read /etc/kernelstub/configuration and loader/entries/Pop_OS-current.conf. Correct them with `kernelstub -a` and `kernelstub -d`."
+care = "Keep the options for the root device and for encryption."
+source = "https://system76.com/support/kernelstub/"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "POP-04"
+title = "A new kernel does not start"
+stage = "kernel"
+support = "assisted"
+fix = "Hold Space at startup and choose the old kernel. Then make it the default: `kernelstub -v -k /boot/vmlinuz-VERSION -i /boot/initrd.img-VERSION`."
+care = "Keep the kernel that works."
+source = "https://system76.com/support/kernelstub/"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "POP-05"
+title = "A BIOS installation does not start"
+stage = "loader"
+support = "assisted"
+fix = "In BIOS mode Pop!_OS uses GRUB: `grub-install --target=i386-pc DISK`, then `grub-mkconfig`."
+care = "Tell the mode from the disk, not from the name of the system."
+source = "https://system76.com/support/bootloader/"
+reviewed = "2026-12-24"

@@ -8,13 +8,15 @@ from typing import Any
 from rescuekit.core.command import run_command
 from rescuekit.core.jsonio import read_json, write_json
 from rescuekit.core.models import DiagnosticReport, Finding, ReportSection, Severity
-from rescuekit.core.paths import REPORT_FILE, SHARED_REPORT_FILE, TARGET_ROOT
+from rescuekit.core.paths import REPORT_FILE, SHARED_REPORT_FILE, SYMPTOM_FILE, TARGET_ROOT
 from rescuekit.diagnostics.collectors import COLLECTORS, run_collector
 from rescuekit.diagnostics.redaction import Redactor, redact_report
 from rescuekit.disks.devices import list_block_devices
+from rescuekit.systems.selection import select_only_system
 
 _FIRST_USER_ID = 1000
 _NOBODY = 65534
+_MAX_SYMPTOM = 2000
 
 
 def _read_target(name: str) -> str:
@@ -50,7 +52,15 @@ def collect_report(progress: Callable[[str], None] = lambda _key: None) -> Diagn
     for key in COLLECTORS:
         progress(key)
         sections.append(run_collector(key))
+        if key == "systems":
+            select_only_system()
     return DiagnosticReport(datetime.now(UTC).isoformat(timespec="seconds"), tuple(sections))
+
+
+def save_symptom(text: str) -> None:
+    """What the person saw. The next report looks for known problems that fit."""
+    SYMPTOM_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SYMPTOM_FILE.write_text(text.strip()[:_MAX_SYMPTOM], encoding="utf-8")
 
 
 def write_report(report: DiagnosticReport) -> None:
@@ -66,7 +76,13 @@ def parse_report(data: dict[str, Any]) -> DiagnosticReport:
             item["title"],
             item["text"],
             tuple(
-                Finding(Severity(finding["severity"]), finding["title"], finding["detail"])
+                Finding(
+                    Severity(finding["severity"]),
+                    finding["title"],
+                    finding["detail"],
+                    finding.get("playbook", ""),
+                    finding.get("device", ""),
+                )
                 for finding in item["findings"]
             ),
         )

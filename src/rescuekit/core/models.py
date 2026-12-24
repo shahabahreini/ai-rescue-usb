@@ -42,6 +42,16 @@ class Finding:
     severity: Severity
     title: str
     detail: str = ""
+    playbook: str = ""  # entry of the catalogue that describes the repair
+    device: str = ""  # the installed system or partition this is about
+
+
+def warning(title: str, detail: str = "", playbook: str = "") -> Finding:
+    return Finding(Severity.WARNING, title, detail, playbook)
+
+
+def info(title: str, detail: str = "", playbook: str = "") -> Finding:
+    return Finding(Severity.INFO, title, detail, playbook)
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +102,7 @@ class DiskIdentity:
 class ExtraMount:
     device: str
     path: str
+    subvolume: str = ""  # Btrfs only
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +120,8 @@ class Proposal:
     devices: tuple[str, ...] = ()  # raw access beyond the target, e.g. the disk for grub-install
     file_path: str = ""
     file_content: str = ""
+    subvolume: str = ""  # Btrfs subvolume of the target that holds the system
+    network: bool = False
 
 
 @dataclass(frozen=True, slots=True)

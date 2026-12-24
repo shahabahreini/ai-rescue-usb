@@ -1,0 +1,182 @@
+group = "Every Linux"
+families = []
+
+[[problem]]
+id = "LX-01"
+title = "The root filesystem is not found"
+stage = "kernel"
+support = "assisted"
+fix = "Two causes look the same. If the UUID or path in the report is wrong, correct the options. If it is right, the initramfs lacks a driver: see DEB-04."
+seen = [
+  "waiting for root (device|file system)",
+  "cannot find root",
+  "no root device",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "LX-02"
+title = "Kernel, modules and initramfs do not match"
+stage = "kernel"
+support = "assisted"
+fix = "Build the initramfs for the installed version with the command in the report. If the kernel is missing, copy or reinstall it first."
+care = "The rescue stick runs another version. Always name the installed one."
+seen = [
+  "kernel panic",
+  "no working init found",
+  "initramfs unpacking failed",
+  "junk .* compressed archive",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "LX-03"
+title = "A mount in fstab stops the start"
+stage = "services"
+support = "assisted"
+fix = "Correct or remove the line in /etc/fstab, or add `nofail` for a disk that is not always there."
+care = "If / itself fails, it is LX-01."
+seen = [
+  "dependency failed for (/|local)",
+  "timed out waiting for device",
+  "a start job is running for /?dev",
+  "you are in emergency mode",
+  "give root password for maintenance",
+  "failed to mount",
+]
+source = "https://wiki.archlinux.org/title/Fstab"
+reviewed = "not re-read"
+
+[[problem]]
+id = "LX-04"
+title = "The encrypted disk does not open"
+stage = "kernel"
+support = "assisted"
+fix = "Check that the initramfs contains cryptsetup and a keyboard driver, and that the UUID in crypttab and in the kernel options is right."
+care = "Only the owner's passphrase or recovery key opens it."
+seen = [
+  "no key available with this passphrase",
+  "cryptsetup",
+  "please enter passphrase",
+  "volume .* not found",
+]
+source = "https://wiki.archlinux.org/title/Dm-crypt/Encrypting_an_entire_system"
+reviewed = "not re-read"
+
+[[problem]]
+id = "LX-05"
+title = "/boot, the EFI partition or /usr was not mounted during a repair"
+stage = "loader"
+support = "assisted"
+fix = "Use every --mount option from the report. If files were written into the empty folder, the next start does not see them."
+source = "https://wiki.archlinux.org/title/EFI_system_partition"
+reviewed = "not re-read"
+
+[[problem]]
+id = "LX-06"
+title = "After a rollback, kernel and root do not fit"
+stage = "kernel"
+support = "assisted"
+fix = "The snapshot holds old modules, but /boot holds a new kernel. Reinstall the kernel, or start the kernel of the snapshot."
+source = "https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "LX-07"
+title = "A virtual machine or disk was moved"
+stage = "kernel"
+support = "assisted"
+fix = "The initramfs lacks drivers for the new hardware. Add them as in DEB-04. Virtual machines need virtio_blk, virtio_scsi, hv_storvsc or vmw_pvscsi."
+seen = [
+  "hv_storvsc",
+  "virtio",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-hyperv-issue"
+reviewed = "not re-read"
+
+[[problem]]
+id = "LX-08"
+title = "The root filesystem is on a network"
+stage = "kernel"
+support = "diagnose"
+fix = "Check cable, address, server and login first. The initramfs needs network and iSCSI or NFS support."
+care = "Local disk repairs do not help."
+seen = [
+  "iscsi",
+  "nfs.*(timed out|not responding)",
+  "pxe-e\\d+",
+]
+source = "https://wiki.archlinux.org/title/ISCSI/Boot"
+reviewed = "not re-read"
+
+[[problem]]
+id = "LX-09"
+title = "A part that every Linux needs is missing"
+stage = "services"
+support = "assisted"
+fix = "The report names it. Links such as /lib -> usr/lib can be made again with `ln`. Missing programs come back when their package is reinstalled."
+seen = [
+  "failed to execute /sbin/init",
+  "attempted to kill init",
+  "error while loading shared libraries",
+  "switch.?root",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "LX-10"
+title = "A package update was interrupted"
+stage = "services"
+support = "assisted"
+fix = "Debian: `dpkg --configure --pending`. Arch: reinstall the packages from the end of pacman.log. Fedora: `dnf reinstall` them. Then build the initramfs again."
+care = "A full disk is a frequent cause. Check the free space."
+seen = [
+  "half.?(installed|configured)",
+  "dpkg was interrupted",
+]
+source = "written for this tool"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "LX-11"
+title = "System files are missing or empty"
+stage = "services"
+support = "assisted"
+fix = "This is typical after a power cut or on a failing disk. Check the disk, then reinstall the packages in the report with `--network`."
+care = "If more files vanish, stop and copy the disk."
+seen = [
+  "file too short",
+  "invalid elf header",
+  "exec format error",
+]
+source = "written for this tool"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "LX-12"
+title = "The system starts but a service or the desktop fails"
+stage = "services"
+support = "diagnose"
+fix = "Read `rescue read journal` and the last package changes. The first error counts more than the last. A driver or a setting that changed last is the most likely cause."
+seen = [
+  "failed to start",
+  "black screen",
+  "blinking cursor",
+  "login loop",
+  "display manager",
+]
+source = "written for this tool"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "LX-13"
+title = "A problem that this catalogue does not contain"
+stage = "any"
+support = "diagnose"
+fix = "Work through the stages. 1. Does the firmware show the disk and an entry? 2. Does a boot menu appear? 3. Does kernel text appear? 4. Does the root filesystem open? 5. Which service fails first? Then compare with what changed last: `rescue read changes`, `rescue read packages`, `rescue read journal`. Change one thing at a time."
+care = "Say what is certain and what is a guess. If nothing explains it, recommend saving the data first."
+source = "written for this tool"
+reviewed = "2026-12-24"

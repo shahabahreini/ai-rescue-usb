@@ -33,14 +33,17 @@ from rescuekit.disks.devices import (
     list_block_devices,
     physical_disks,
 )
-from rescuekit.disks.mounts import mount_options_for
+from rescuekit.disks.mounts import mount_options_for, subvolume_option
+from rescuekit.repair.safeguards import check_fits, check_whole_disk
+from rescuekit.systems.known import load_systems
+from rescuekit.systems.layout import split_place
 
 MAX_PENDING = 20
 MAX_ARGUMENTS = 64
 MAX_ARGUMENT_LENGTH = 4096
 MAX_REASON = 2000
 MAX_FILE = 128 * 1024
-MAX_MOUNTS = 6
+MAX_MOUNTS = 10
 
 # A shell or interpreter would hide the real command inside one argument.
 _INTERPRETERS = (
@@ -56,9 +59,9 @@ _INTERPRETERS = (
 # These act on the system they run in, which for a plain command is the rescue stick.
 _BOOT_TOOLS = {
     "mkinitcpio", "dracut", "update-initramfs", "grub-install", "grub-mkconfig", "update-grub",
-    "bootctl", "pacman", "apt", "apt-get", "dnf", "passwd",
+    "bootctl", "pacman", "apt", "apt-get", "dnf", "passwd", "grub2-install", "grub2-mkconfig",
+    "mkinitfs", "mkinitramfs", "kernelstub", "kernel-install", "dpkg", "zypper", "apk", "yum",
 }  # fmt: skip
-_GRUB_INSTALLERS = {"grub-install", "grub2-install"}
 _ERASING = {
     "wipefs", "blkdiscard", "shred", "dd", "sfdisk", "sgdisk", "gdisk", "fdisk", "parted",
     "pvcreate", "vgremove", "lvremove", "pvremove", "mke2fs", "badblocks",
@@ -161,19 +164,10 @@ def _checked_command(
     return (find_program(argv[0]), *argv[1:])
 
 
-def _require_whole_disks(proposal: Proposal, disks: tuple[DiskIdentity, ...]) -> None:
-    """Without the whole disk, grub-install reports success but writes a GRUB that cannot start."""
-    if not proposal.argv or PurePosixPath(proposal.argv[0]).name not in _GRUB_INSTALLERS:
-        return
-    missing = [disk.path for disk in disks if disk.path not in proposal.devices]
-    if missing:
-        options = " ".join(f"--device {path}" for path in missing)
-        raise RefusedError(f"'{proposal.argv[0]}' must read the partition table. Add {options}.")
-
-
 def build_proposal(data: Mapping[str, Any]) -> Proposal:
     """Check a request from an agent and turn it into an immutable proposal."""
-    known = {"kind", "target", "reason", "argv", "mounts", "devices", "file_path", "file_content"}
+    known = {"kind", "target", "reason", "argv", "mounts", "devices", "file_path", "file_content",
+             "network"}  # fmt: skip
     if unknown := data.keys() - known:
         raise RefusedError(f"Unknown fields: {', '.join(sorted(map(str, unknown)))}")
     try:
@@ -184,8 +178,9 @@ def build_proposal(data: Mapping[str, Any]) -> Proposal:
     argv = _text_list(data, "argv", MAX_ARGUMENTS)
     mounts: list[ExtraMount] = []
     for item in _text_list(data, "mounts", MAX_MOUNTS):
-        device, _, path = item.partition("=")
-        mounts.append(ExtraMount(device, _clean_absolute(path, "A mount point")))
+        where, _, path = item.rpartition("=")
+        device, inner = split_place(where)
+        mounts.append(ExtraMount(device, _clean_absolute(path, "A mount point"), inner))
     file_path = _text(data, "file_path", MAX_ARGUMENT_LENGTH)
     file_content = _text(data, "file_content", MAX_FILE)
 
@@ -199,7 +194,14 @@ def build_proposal(data: Mapping[str, Any]) -> Proposal:
         argv = _checked_command(kind, argv, mounts)
 
     devices = list_block_devices()
-    target = get_device(_text(data, "target", 256, required=True), devices)
+    name, subvolume = split_place(_text(data, "target", 256, required=True))
+    target = get_device(name, devices)
+    network = data.get("network", False)
+    if not isinstance(network, bool) or (network and kind is not ProposalKind.CHROOT):
+        raise RefusedError("Only a command inside the system can use the network.")
+    if subvolume and kind is ProposalKind.COMMAND:
+        raise RefusedError("A command works on the whole device. Leave out the subvolume.")
+    subvolume_option(target, subvolume)  # refuses what is not a subvolume
     if kind is not ProposalKind.COMMAND:
         mount_options_for(target.fstype)  # refuses anything that is not a filesystem
     proposal = Proposal(
@@ -218,9 +220,12 @@ def build_proposal(data: Mapping[str, Any]) -> Proposal:
         ),
         file_path=file_path,
         file_content=file_content,
+        subvolume=subvolume,
+        network=network,
     )
     disks = identify_disks(involved_devices(proposal, devices), devices)
-    _require_whole_disks(proposal, disks)
+    check_whole_disk(proposal, disks)
+    check_fits(proposal, load_systems())
     boot = find_boot_device(devices)
     if boot and any(disk.path == boot.path for disk in disks):
         raise RefusedError("The rescue stick itself cannot be a target.")
@@ -275,6 +280,8 @@ class ProposalStore:
             devices=tuple(raw["devices"]),
             file_path=raw["file_path"],
             file_content=raw["file_content"],
+            subvolume=raw["subvolume"],
+            network=raw["network"],
         )
         if digest_of(proposal) != data["digest"]:
             raise RefusedError(f"Proposal {proposal_id} was changed after it was submitted.")

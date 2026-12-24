@@ -1,0 +1,45 @@
+group = "Gentoo"
+families = ["gentoo"]
+
+[[problem]]
+id = "GEN-01"
+title = "VFS: Unable to mount root fs"
+stage = "kernel"
+support = "assisted"
+fix = "Without an initramfs, the disk controller and the filesystem must be built into the kernel (=y, not =m). Start an old kernel, or add an initramfs with `dracut --kver VERSION`."
+care = "unknown-block(0,0) means no disk driver. Another first number means the filesystem driver."
+seen = [
+  "unable to mount root fs",
+  "cannot open root device",
+  "unknown-block",
+]
+source = "https://wiki.gentoo.org/wiki/Knowledge_Base:Unable_to_mount_root_fs"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "GEN-02"
+title = "The root option is wrong"
+stage = "kernel"
+support = "assisted"
+fix = "Correct root= in the loader. `root=UUID=` needs an initramfs; `root=PARTUUID=` does not."
+source = "https://wiki.gentoo.org/wiki/Knowledge_Base:Unable_to_mount_root_fs"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "GEN-03"
+title = "The kernel has no matching initramfs"
+stage = "kernel"
+support = "assisted"
+fix = "Build one for exactly this version, then write the menu again."
+source = "https://wiki.gentoo.org/wiki/Knowledge_Base:Unable_to_mount_root_fs"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "GEN-04"
+title = "The disk appears too late"
+stage = "kernel"
+support = "diagnose"
+fix = "Try `rootdelay=10`, or `rootwait` without a limit, in the kernel options."
+care = "Do not hide a failing disk or a missing driver with an endless wait."
+source = "https://wiki.gentoo.org/wiki/Knowledge_Base:Unable_to_mount_root_fs"
+reviewed = "2026-12-24"

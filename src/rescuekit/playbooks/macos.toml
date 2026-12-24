@@ -1,0 +1,138 @@
+group = "macOS"
+families = ["macos"]
+
+[[problem]]
+id = "MAC-01"
+title = "A folder with a question mark"
+stage = "firmware"
+support = "handoff"
+fix = "Start Recovery: hold the power button on Apple silicon, or Command-R on Intel. Repair the disk with Disk Utility, choose the startup disk, and reinstall macOS if needed."
+care = "Erasing in Disk Utility deletes the data."
+seen = [
+  "question mark",
+  "blinking folder",
+  "flashing folder",
+]
+source = "https://support.apple.com/en-us/102601"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "MAC-02"
+title = "A circle with a line through it"
+stage = "loader"
+support = "handoff"
+fix = "This macOS version cannot run on this Mac. Reinstall one that can, from Recovery."
+seen = [
+  "circle with a (line|slash)",
+  "prohibitory",
+]
+source = "https://support.apple.com/en-us/102675"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "MAC-03"
+title = "A globe with a warning sign"
+stage = "firmware"
+support = "handoff"
+fix = "Internet Recovery has no connection. Try another network, or a stick made with createinstallmedia."
+seen = [
+  "globe",
+]
+source = "https://support.apple.com/en-us/102518"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "MAC-04"
+title = "A blank screen, or startup stops"
+stage = "services"
+support = "handoff"
+fix = "Try Safe Mode, then Recovery. Disconnect accessories."
+seen = [
+  "stuck (on|at) (the )?apple logo",
+]
+source = "https://support.apple.com/guide/mac-help/mchlp2889/mac"
+reviewed = "not re-read"
+
+[[problem]]
+id = "MAC-05"
+title = "The startup disk has errors"
+stage = "kernel"
+support = "handoff"
+fix = "Run First Aid in Disk Utility from Recovery."
+care = "Linux cannot repair APFS."
+seen = [
+  "apfs",
+]
+source = "https://support.apple.com/en-us/102518"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "MAC-06"
+title = "A lock and a password field"
+stage = "firmware"
+support = "handoff"
+fix = "Only the owner's firmware password helps, or Apple with proof of purchase."
+care = "There is no bypass, and this tool does not offer one."
+seen = [
+  "firmware password",
+  "lock icon",
+]
+source = "https://support.apple.com/en-us/102675"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "MAC-07"
+title = "A Mac with T2 does not start from a stick"
+stage = "firmware"
+support = "handoff"
+fix = "In Recovery, open Startup Security Utility and allow external media."
+care = "Needs an administrator of that Mac."
+seen = [
+  "t2",
+]
+source = "https://support.apple.com/en-us/101578"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "MAC-08"
+title = "Apple silicon refuses its boot chain"
+stage = "loader"
+support = "handoff"
+fix = "Reinstall macOS from Recovery, or revive the firmware with a second Mac."
+source = "https://support.apple.com/guide/security/boot-process-secac71d5623/web"
+reviewed = "not re-read"
+
+[[problem]]
+id = "MAC-09"
+title = "Recovery does not start"
+stage = "firmware"
+support = "handoff"
+fix = "Try Internet Recovery on Intel, then follow Apple's steps for the picture on the screen."
+seen = [
+  "exclamation (mark|point)",
+]
+source = "https://support.apple.com/en-us/102518"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "MAC-10"
+title = "The firmware must be recovered"
+stage = "firmware"
+support = "handoff"
+fix = "With a second Mac and a USB-C cable: DFU mode, then Revive in Finder or Apple Configurator."
+care = "Try Revive first. It keeps the data."
+seen = [
+  "dfu",
+]
+source = "https://support.apple.com/en-us/108900"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "MAC-11"
+title = "Restore instead of Revive"
+stage = "firmware"
+support = "handoff"
+fix = "Restore ERASES the Mac. Use it only when Revive failed and the data is saved or given up."
+care = "ERASES ALL DATA."
+source = "https://support.apple.com/en-us/108900"
+reviewed = "2026-12-24"

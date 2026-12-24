@@ -1,0 +1,53 @@
+group = "NixOS"
+families = ["nixos"]
+
+[[problem]]
+id = "NIX-01"
+title = "The newest generation fails"
+stage = "services"
+support = "diagnose"
+fix = "Choose an older generation in the boot menu. Then correct the configuration and run `nixos-rebuild boot`."
+care = "Keep the generation that works."
+source = "https://wiki.nixos.org/wiki/Bootloader"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "NIX-02"
+title = "New generations do not appear in the menu"
+stage = "loader"
+support = "assisted"
+fix = "The EFI partition was not mounted at /boot during the rebuild. Correct `fileSystems.\"/boot\"`, mount it, and install the loader again as in NIX-03."
+care = "Correct the configuration, not the files made from it."
+source = "https://wiki.nixos.org/wiki/Bootloader"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "NIX-03"
+title = "The EFI partition was replaced or its files are lost"
+stage = "loader"
+support = "diagnose"
+fix = "From a NixOS stick: mount / at /mnt and the EFI partition at /mnt/boot, `nixos-enter`, then `NIXOS_INSTALL_BOOTLOADER=1 /nix/var/nix/profiles/system/bin/switch-to-configuration boot`."
+seen = [
+  "systemd-boot not installed in esp",
+]
+source = "https://wiki.nixos.org/wiki/Bootloader"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "NIX-04"
+title = "The firmware lost the entry"
+stage = "firmware"
+support = "assisted"
+fix = "`efibootmgr --create --disk DISK --part N --label NixOS --loader '\\EFI\\systemd\\systemd-bootx64.efi'`, or the GRUB path if it uses GRUB."
+source = "https://wiki.nixos.org/wiki/Bootloader"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "NIX-05"
+title = "Too many old generations fill the EFI partition"
+stage = "loader"
+support = "diagnose"
+fix = "From a generation that works: `nix-env --delete-generations --profile /nix/var/nix/profiles/system 14d`, then `nixos-rebuild boot`. Set `configurationLimit`."
+care = "Never delete the only generation that works."
+source = "https://wiki.nixos.org/wiki/Bootloader"
+reviewed = "2026-12-24"

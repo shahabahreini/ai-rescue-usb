@@ -2,29 +2,25 @@
 
 import os
 import re
-import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
 from rescuekit.core.command import run_command
 from rescuekit.core.errors import RescueError
 from rescuekit.core.models import BlockDevice, Finding, ReportSection, Severity
-from rescuekit.core.paths import TARGET_ROOT
+from rescuekit.core.paths import SYMPTOM_FILE
 from rescuekit.core.text import human_size
 from rescuekit.diagnostics import bootloader, smart
+from rescuekit.diagnostics.systems import collect_systems
 from rescuekit.disks.devices import find_boot_device, list_block_devices
-from rescuekit.disks.mounts import (
-    is_hibernated_windows,
-    mount_read_only,
-    mounted_source,
-    unmount,
-)
 from rescuekit.disks.unlock import is_encrypted
+from rescuekit.playbooks import search
+from rescuekit.systems.layout import ESP_TYPE
 
-ESP_TYPE = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
 BIOS_BOOT_TYPE = "21686148-6449-6e6f-744e-656564454649"
 _IO_ERROR = re.compile(r"I/O error|critical medium error|UNC|ata\d+.*failed|nvme.*timeout", re.I)
 _MAX_LINES = 120
+MAX_GUESSES = 4
 
 
 def is_uefi() -> bool:
@@ -107,11 +103,10 @@ def collect_boot() -> ReportSection:
                     "To repair a UEFI boot loader, restart this stick in UEFI mode.",
                 )
             )
-    for check in (_check_disk_starts, _check_boot_partitions, _check_installed_system):
-        try:
-            findings += check(devices)
-        except (RescueError, OSError) as error:
-            findings.append(Finding(Severity.WARNING, "A boot check could not finish", str(error)))
+    try:
+        findings += _check_disk_starts(devices) + _check_core_images(devices)
+    except OSError as error:
+        findings.append(Finding(Severity.WARNING, "A boot check could not finish", str(error)))
     return ReportSection("boot", "Boot loader", text, tuple(findings))
 
 
@@ -136,36 +131,14 @@ def _check_disk_starts(devices: list[BlockDevice]) -> list[Finding]:
     return findings
 
 
-def _check_boot_partitions(devices: list[BlockDevice]) -> list[Finding]:
+def _check_core_images(devices: list[BlockDevice]) -> list[Finding]:
     findings: list[Finding] = []
-    if not is_uefi():
-        for device in devices:
-            if device.partition_type == BIOS_BOOT_TYPE:
-                with Path(device.path).open("rb") as file:
-                    first = file.read(bootloader.SECTOR)
-                findings += bootloader.check_core_image(device.path, first)
-        return findings
-    entries = run_command(["efibootmgr", "--verbose"]).stdout
-    for device in devices:
-        if device.partition_type != ESP_TYPE or device.fstype != "vfat" or device.mountpoints:
-            continue
-        with tempfile.TemporaryDirectory(prefix="rescue-esp-") as name:
-            folder = Path(name)
-            mount_read_only(device, folder)
-            try:
-                findings += bootloader.check_efi_partition(
-                    device.path, folder, device.partition_uuid, entries
-                )
-            finally:
-                unmount(folder)
+    for device in devices if not is_uefi() else []:
+        if device.partition_type == BIOS_BOOT_TYPE:
+            with Path(device.path).open("rb") as file:
+                first = file.read(bootloader.SECTOR)
+            findings += bootloader.check_core_image(device.path, first)
     return findings
-
-
-def _check_installed_system(devices: list[BlockDevice]) -> list[Finding]:
-    if not mounted_source():
-        return []
-    uuids = {device.uuid.lower() for device in devices if device.uuid}
-    return bootloader.check_installed_boot(TARGET_ROOT, uuids, uefi=is_uefi())
 
 
 def collect_kernel_errors() -> ReportSection:
@@ -182,84 +155,31 @@ def collect_kernel_errors() -> ReportSection:
     )
 
 
-def check_fstab(fstab: str, devices: list[BlockDevice]) -> list[Finding]:
-    """Entries that name a device this computer does not have stop many systems at boot."""
-    uuids = {device.uuid.lower() for device in devices if device.uuid}
-    labels = {device.label for device in devices if device.label}
-    findings = []
-    for line in fstab.splitlines():
-        fields = line.split()
-        if len(fields) < 2 or fields[0].startswith("#"):  # noqa: PLR2004
-            continue
-        key, _, value = fields[0].partition("=")
-        value = value.strip('"')
-        missing = (key == "UUID" and value.lower() not in uuids) or (
-            key == "LABEL" and value not in labels
-        )
-        if missing:
-            optional = "nofail" in line
-            findings.append(
-                Finding(
-                    Severity.INFO if optional else Severity.WARNING,
-                    f"fstab mounts {fields[1]} from a missing device",
-                    fields[0],
-                )
-            )
-    return findings
-
-
-def _read(path: Path) -> str:
+def collect_symptom() -> ReportSection:
+    """What the person saw on the screen, and the known problems that fit it."""
     try:
-        return path.read_text(encoding="utf-8", errors="replace")
+        text = SYMPTOM_FILE.read_text(encoding="utf-8").strip()
     except OSError:
-        return ""
-
-
-def collect_target() -> ReportSection:
-    """What is on the filesystem the user selected, if one is mounted."""
-    source = mounted_source()
-    if not source:
-        return ReportSection("target", "Installed system", "No system is selected yet.")
-    findings: list[Finding] = []
-    usage = run_command(["df", "-h", "--output=size,used,avail,pcent", str(TARGET_ROOT)]).stdout
-    lines = [f"{source} on {TARGET_ROOT}", usage.strip()]
-    if usage.strip().endswith("100%"):
-        findings.append(Finding(Severity.WARNING, "The selected filesystem is full"))
-    if release := _read(TARGET_ROOT / "usr/lib/os-release") or _read(
-        TARGET_ROOT / "etc/os-release"
-    ):
-        lines.append(release)
-    if (TARGET_ROOT / "Windows/System32").is_dir():
-        lines.append("Windows installation")
-    if is_hibernated_windows(TARGET_ROOT):
-        findings.append(
-            Finding(
-                Severity.WARNING,
-                "Windows is hibernated on this partition",
-                "It stays read-only. Start Windows and shut it down fully before a repair.",
-            )
-        )
-    if fstab := _read(TARGET_ROOT / "etc/fstab"):
-        lines.append(fstab)
-        findings += check_fstab(fstab, list_block_devices())
-    boot = TARGET_ROOT / "boot"
-    if release and boot.is_dir() and not any(boot.iterdir()):
-        findings.append(
-            Finding(
-                Severity.INFO, "/boot is empty here", "It may be a separate partition. Check fstab."
-            )
-        )
-    return ReportSection("target", "Installed system", "\n".join(lines), tuple(findings))
+        return ReportSection("symptom", "What you see", "Not described yet.")
+    found = search(text)
+    findings = tuple(
+        Finding(Severity.INFO, f"It could be: {book.title}", book.fix, book.id)
+        for book in found[:MAX_GUESSES]
+    )
+    known = "\n".join(f"{book.id}  {book.title}" for book in found)
+    lines = f"{text}\n\nKnown problems that fit:\n{known or 'None. Work through the stages.'}"
+    return ReportSection("symptom", "What you see", lines, findings)
 
 
 Collector = Callable[[], ReportSection]
 
 COLLECTORS: dict[str, Collector] = {
+    "symptom": collect_symptom,
     "system": collect_system,
     "disks": collect_disks,
     "health": collect_health,
     "boot": collect_boot,
-    "target": collect_target,
+    "systems": lambda: collect_systems(uefi=is_uefi()),
     "kernel": collect_kernel_errors,
 }
 

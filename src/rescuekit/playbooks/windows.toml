@@ -1,0 +1,162 @@
+group = "Windows"
+families = ["windows"]
+
+[[problem]]
+id = "WIN-01"
+title = "The boot configuration (BCD) is missing or damaged"
+stage = "loader"
+support = "handoff"
+fix = "In Windows recovery (Shift+F10 for a prompt): `bcdedit /export C:\\bcdbackup`, `attrib C:\\boot\\bcd -r -s -h`, `ren C:\\boot\\bcd bcd.old`, `bootrec /rebuildbcd`. On UEFI, `bcdboot W:\\Windows` with the letter of the Windows volume from `diskpart`, `list vol` is simpler."
+care = "Drive letters differ in recovery. Error codes such as 0xc000000d are only a hint: note the file they name."
+seen = [
+  "0xc000000[def]",
+  "0xc0000098",
+  "0xc0000034",
+  "boot configuration data",
+  "\\\\boot\\\\bcd",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "WIN-02"
+title = "BOOTMGR is missing"
+stage = "loader"
+support = "handoff"
+fix = "In Windows recovery, check that the system partition is active and holds bootmgr, then `bcdboot W:\\Windows /s S: /f BIOS`."
+care = "Only for BIOS installations."
+seen = [
+  "bootmgr is (missing|compressed)",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "WIN-03"
+title = "The MBR or boot sector is damaged"
+stage = "firmware"
+support = "handoff"
+fix = "In Windows recovery: `bootrec /fixmbr`, then `bootrec /fixboot`."
+care = "Only for BIOS installations, on the right disk. fixmbr replaces GRUB on a shared disk and does not repair a partition table."
+seen = [
+  "missing operating system",
+  "error loading operating system",
+  "invalid partition table",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "WIN-04"
+title = "The Windows files on the EFI partition are missing"
+stage = "firmware"
+support = "handoff"
+fix = "In Windows recovery, give the EFI partition a letter with `diskpart` (`sel vol N`, `assign letter=S`), then `bcdboot W:\\Windows /s S: /f UEFI`. If no firmware entry appears, run `bcdboot W:\\Windows` without /s, which creates one."
+care = "Do not format the EFI partition if another system uses it."
+seen = [
+  "bootmgfw\\.efi",
+]
+source = "https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bcdboot-command-line-options-techref-di"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "WIN-05"
+title = "The firmware has no entry for Windows"
+stage = "firmware"
+support = "assisted"
+fix = "If EFI/Microsoft/Boot/bootmgfw.efi exists, `efibootmgr --create --disk DISK --part N --label 'Windows Boot Manager' --loader '\\EFI\\Microsoft\\Boot\\bootmgfw.efi'` adds one from here. `bcdboot W:\\Windows` does it from Windows recovery."
+source = "https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bcdboot-command-line-options-techref-di"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "WIN-06"
+title = "The boot configuration names the wrong partition"
+stage = "loader"
+support = "handoff"
+fix = "In Windows recovery, compare device, osdevice, path and systemroot in `bcdedit` with the real volume. Then `bcdboot W:\\Windows`, or `bcdedit /set {default} osdevice partition=W:`."
+care = "Do not assume that Windows is on C:."
+seen = [
+  "0xc000000e",
+  "0xc0000225",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/stop-error-7b-or-inaccessible-boot-device-troubleshooting"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "WIN-07"
+title = "INACCESSIBLE_BOOT_DEVICE (0x7B)"
+stage = "kernel"
+support = "handoff"
+fix = "Look at the disk first: is it visible, healthy, and is the storage mode (AHCI, RAID, VMD) in the firmware the one Windows was installed with? Then, in recovery, `dism /image:W:\\ /get-packages` and `/cleanup-image /revertpendingactions` for a failed update."
+care = "Do not rebuild boot files before the disk mode is checked."
+seen = [
+  "inaccessible.boot.device",
+  "0x0*7b\\b",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/stop-error-7b-or-inaccessible-boot-device-troubleshooting"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "WIN-08"
+title = "winload or other system files are missing or damaged"
+stage = "loader"
+support = "handoff"
+fix = "In Windows recovery: `sfc /scannow /offbootdir=W:\\ /offwindir=W:\\Windows`, and `dism /image:W:\\ /cleanup-image /restorehealth` if that is not enough."
+care = "Check the disk first. Damaged files often come from a failing disk."
+seen = [
+  "winload\\.(efi|exe)",
+  "ntoskrnl",
+  "0xc0000428",
+  "0xc0000221",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "WIN-09"
+title = "A registry file is damaged"
+stage = "kernel"
+support = "handoff"
+fix = "In Windows recovery, copy the damaged file away, then restore it from Windows\\System32\\config\\RegBack or a restore point."
+care = "Since Windows 10 1803, RegBack is empty by default. Do not copy empty files over the registry."
+seen = [
+  "0xc0000218",
+  "registry (file|hive)",
+  "config\\\\system",
+  "0xc000014c",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "WIN-10"
+title = "Startup Repair does not help, or Windows is hibernated"
+stage = "services"
+support = "handoff"
+fix = "Do not repeat it. Note what it reports and find the stage where startup stops. For a hibernated Windows, start it once and shut it down with Shift held."
+care = "Writing to a hibernated Windows partition loses data. It is refused here."
+seen = [
+  "startup repair",
+  "automatic repair",
+  "couldn.?t repair your pc",
+  "preparing automatic repair",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting"
+reviewed = "2026-12-24"
+
+[[problem]]
+id = "WIN-11"
+title = "The Windows filesystem is damaged"
+stage = "kernel"
+support = "handoff"
+fix = "Check the health of the disk first. Then run `chkdsk W: /f` from Windows recovery."
+care = "Linux tools cannot repair NTFS fully. On a failing disk, copy it first."
+seen = [
+  "ntfs_file_system",
+  "chkdsk",
+  "0x0*24\\b",
+  "unmountable_boot_volume",
+  "0x0*ed\\b",
+]
+source = "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/stop-error-7b-or-inaccessible-boot-device-troubleshooting"
+reviewed = "2026-12-24"

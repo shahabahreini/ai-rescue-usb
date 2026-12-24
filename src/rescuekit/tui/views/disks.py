@@ -18,8 +18,8 @@ from rescuekit.disks.devices import (
     list_block_devices,
     physical_disks,
 )
-from rescuekit.disks.mounts import mount_read_only, unmount
 from rescuekit.disks.unlock import activate_volumes, is_encrypted, open_encrypted
+from rescuekit.systems.selection import deselect, select
 from rescuekit.tui.dialogs import ConfirmDialog, TextDialog
 from rescuekit.tui.views.base import View
 
@@ -124,8 +124,7 @@ class DisksView(View):
 
     def _mount(self, device: BlockDevice) -> None:
         def work() -> tuple[list[BlockDevice], str]:
-            unmount(TARGET_ROOT)
-            mount_read_only(device)
+            select(device)
             self.progress("Updating the report")
             write_report(collect_report())
             return self._load()
@@ -134,7 +133,7 @@ class DisksView(View):
 
     def action_release(self) -> None:
         def work() -> tuple[list[BlockDevice], str]:
-            unmount(TARGET_ROOT)
+            deselect()
             return self._load()
 
         self.in_background("Deselecting", work, self._show)

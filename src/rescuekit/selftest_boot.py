@@ -7,75 +7,78 @@ from typing import Any
 from rescuekit.core.errors import RescueError
 from rescuekit.core.models import BlockDevice, ProposalStatus, Severity
 from rescuekit.core.paths import TARGET_ROOT
-from rescuekit.diagnostics.collectors import ESP_TYPE, check_fstab, run_collector
-from rescuekit.disks.devices import list_block_devices
-from rescuekit.disks.mounts import mount_read_only, unmount
+from rescuekit.diagnostics.collectors import is_uefi, run_collector
+from rescuekit.diagnostics.systems import collect_systems
+from rescuekit.disks.devices import descendants, get_device, list_block_devices
+from rescuekit.systems.files import read_text
+from rescuekit.systems.known import load_systems
+from rescuekit.systems.layout import ESP_TYPE, parse_fstab, place, resolve_spec
+from rescuekit.systems.selection import deselect, select
 
 Approve = Callable[[dict[str, Any]], tuple[ProposalStatus, str]]
 
 
-def _parts(serial: str) -> dict[str, BlockDevice]:
+def _own_devices(serial: str) -> list[BlockDevice]:
+    """Only this disk. The other test disks are attached at the same time."""
     devices = list_block_devices()
     disk = next(device for device in devices if device.serial == serial)
-    children = [device for device in devices if disk.path in device.parents]
-    found = {"DISK": disk}
-    for device in children:
+    return [disk, *descendants(disk, devices)]
+
+
+def _titles(serial: str) -> list[str]:
+    devices = _own_devices(serial)
+    paths = {device.path for device in devices}
+    findings = list(collect_systems(uefi=is_uefi(), devices=devices).findings)
+    findings += [item for item in run_collector("boot").findings if paths & set(item.title.split())]
+    return [item.title for item in findings if item.severity is not Severity.INFO]
+
+
+def _values(serial: str) -> dict[str, str]:
+    """What the placeholders in a repair stand for on this disk."""
+    devices = _own_devices(serial)
+    values = {"DISK": devices[0].path}
+    for device in devices:
         if device.partition_type == ESP_TYPE:
-            found["ESP"] = device
-        elif device.fstype == "ext4":
-            found["ROOT"] = device
-    return found
-
-
-def _titles(parts: dict[str, BlockDevice]) -> list[str]:
-    """Findings about this system. Other test disks are attached at the same time."""
-    root = parts.get("ROOT")
-    if root:
-        mount_read_only(root)
+            values["ESP"] = device.path
+        elif device.label == "BOOT":
+            values["BOOT"] = device.path
+            values["BOOT_UUID"] = device.uuid
+    if not (systems := load_systems()):
+        return values
+    system = systems[0]
+    values["ROOT"] = place(system.device, system.subvolume)
+    values["ROOT_UUID"] = get_device(system.device, devices).uuid
+    select(get_device(system.device, devices))
     try:
-        findings = [f for key in ("boot", "target") for f in run_collector(key).findings]
+        values["VERSION"] = system.kernels[-1] if system.kernels else ""
+        kernel = next(TARGET_ROOT.glob("usr/lib/modules/*/vmlinuz"), None)
+        values["KERNEL"] = f"/{kernel.relative_to(TARGET_ROOT)}" if kernel else ""
+        lines = read_text(TARGET_ROOT, "etc/fstab").splitlines()
+        good = [
+            line
+            for line in lines
+            if not (entries := parse_fstab(line)) or resolve_spec(entries[0].spec, devices)
+        ]
+        values["FSTAB"] = "\n".join(good) + "\n"
     finally:
-        unmount(TARGET_ROOT)
-    others = [device.path for device in list_block_devices()]
-    disk = parts["DISK"].path
-    own = {disk, *(device.path for device in list_block_devices() if disk in device.parents)}
-    return [
-        finding.title
-        for finding in findings
-        if finding.severity is not Severity.INFO
-        and not any(path in finding.title.split() for path in others if path not in own)
-    ]
-
-
-def _values(parts: dict[str, BlockDevice]) -> dict[str, str]:
-    values = {key: device.path for key, device in parts.items()}
-    if "ROOT" in parts:
-        mount_read_only(parts["ROOT"])
-        try:
-            kernel = next(TARGET_ROOT.glob("usr/lib/modules/*/vmlinuz"))
-            values["KERNEL"] = f"/{kernel.relative_to(TARGET_ROOT)}"
-            lines = (TARGET_ROOT / "etc/fstab").read_text(encoding="utf-8").splitlines()
-            good = [line for line in lines if not check_fstab(line, list_block_devices())]
-            values["FSTAB"] = "\n".join(good) + "\n"
-        finally:
-            unmount(TARGET_ROOT)
+        deselect()
     return values
 
 
 def _check(step: dict[str, Any], approve: Approve) -> str:
-    before = _titles(_parts(step["serial"]))
+    before = _titles(step["serial"])
     if not step["finding"]:
         return f"reported {before}" if before else ""
     if not any(step["finding"] in title for title in before):
         return f"not recognised, reported {before}"
     for repair in step["repairs"]:
         text = json.dumps(repair)
-        for key, value in _values(_parts(step["serial"])).items():
+        for key, value in _values(step["serial"]).items():
             text = text.replace(f"{{{key}}}", json.dumps(value)[1:-1])
         status, output = approve(json.loads(text))
         if status is not ProposalStatus.DONE:
             return f"repair {repair.get('argv')}: {output[-700:]}"
-    after = _titles(_parts(step["serial"]))
+    after = _titles(step["serial"])
     return f"still reported after the repair: {after}" if after else ""
 
 

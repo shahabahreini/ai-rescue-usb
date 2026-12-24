@@ -1,0 +1,129 @@
+group = "Firmware and shared startup"
+families = []
+
+[[problem]]
+id = "FW-01"
+title = "The firmware has no entry for the system, or the entry names a missing file"
+stage = "firmware"
+support = "assisted"
+fix = "Read `rescue read efi` and look on the EFI partition for the loader. If the loader is there, add an entry with `efibootmgr --create --disk DISK --part N --label NAME --loader '\\EFI\\...\\x.efi'` as a `command` on the disk. If it is not there, put the loader back first."
+care = "Add an entry only for a loader that exists."
+seen = [
+  "no bootable device",
+  "no boot(able)? (disk|device|medium)",
+  "reboot and select proper boot device",
+  "operating system not found",
+  "insert boot (disk|media)",
+]
+source = "https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface"
+reviewed = "not re-read"
+
+[[problem]]
+id = "FW-02"
+title = "The wrong system starts"
+stage = "firmware"
+support = "assisted"
+fix = "The loaders can all be fine. Read the order with `rescue read efi` and change it with `efibootmgr --bootorder ...`."
+care = "Keep the entries of the other systems."
+seen = [
+  "wrong (os|system) (starts|boots)",
+  "starts windows instead",
+  "boots straight (in)?to windows",
+]
+source = "https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface"
+reviewed = "not re-read"
+
+[[problem]]
+id = "FW-03"
+title = "The rescue stick was started in the other mode"
+stage = "firmware"
+support = "diagnose"
+fix = "Firmware entries can be changed only when the stick itself runs in UEFI mode. Restart it and choose its UEFI entry in the firmware's boot menu."
+seen = [
+  "efi variables are not supported",
+  "efivars? .*not (supported|available)",
+]
+source = "https://wiki.archlinux.org/title/Systemd-boot"
+reviewed = "not re-read"
+
+[[problem]]
+id = "FW-04"
+title = "The firmware ignores the boot entries"
+stage = "firmware"
+support = "assisted"
+fix = "Some PCs start only \\EFI\\BOOT\\BOOTX64.EFI or the Windows path. Put a copy of the loader there: `grub-install --removable ...` or `bootctl install`, which writes that copy itself."
+care = "Look at an existing file there first. It can belong to another system."
+seen = [
+  "entr(y|ies) (disappears?|is ignored|are ignored)",
+]
+source = "https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface"
+reviewed = "not re-read"
+
+[[problem]]
+id = "FW-05"
+title = "The boot loader is for another kind of firmware"
+stage = "firmware"
+support = "assisted"
+fix = "Some 64-bit PCs have 32-bit firmware and need BOOTIA32.EFI. Install the loader for the kind that the report names, for example `grub-install --target=i386-efi`."
+seen = [
+  "unsupported (machine|image)",
+  "load error",
+]
+source = "https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface"
+reviewed = "not re-read"
+
+[[problem]]
+id = "FW-06"
+title = "Secure Boot refuses a file"
+stage = "firmware"
+support = "diagnose"
+fix = "Reinstall the signed shim, GRUB and kernel packages of the distribution. A loader built with grub-install or a kernel built at home needs its own signature."
+care = "Switching Secure Boot off can be a test, but it is not the repair. BitLocker can ask for its recovery key afterwards."
+seen = [
+  "secure boot",
+  "verification failed",
+  "security violation",
+  "bad shim signature",
+  "invalid signature",
+]
+source = "https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface/Secure_Boot"
+reviewed = "not re-read"
+
+[[problem]]
+id = "FW-07"
+title = "The disk or its entries vanish with the firmware's Fast Boot"
+stage = "firmware"
+support = "diagnose"
+fix = "Switch Fast Boot off in the firmware setup, and look again before changing anything on the disk."
+seen = [
+  "fast boot",
+]
+source = "https://wiki.archlinux.org/title/Systemd-boot"
+reviewed = "not re-read"
+
+[[problem]]
+id = "FW-08"
+title = "The EFI partition is missing, damaged, full or mounted in the wrong place"
+stage = "firmware"
+support = "assisted"
+fix = "Find the real EFI partition and see which systems use it. Repair the filesystem with `fsck.fat -a`. If it is full, remove only old kernels of the broken system. Then put missing loaders back."
+care = "Never format it: Windows and other systems can keep their loaders there."
+seen = [
+  "no space left on device.*(efi|boot)",
+]
+source = "https://wiki.archlinux.org/title/EFI_system_partition"
+reviewed = "not re-read"
+
+[[problem]]
+id = "FW-09"
+title = "The first copy of the partition table is damaged"
+stage = "firmware"
+support = "assisted"
+fix = "GPT disks keep a second copy at the end. `sgdisk --move-second-header DISK` reads that copy and writes both again."
+care = "Compare the partitions with `rescue read partitions` first. Stop if the disk reports read errors."
+seen = [
+  "invalid (partition table|gpt)",
+  "gpt.*corrupt",
+]
+source = "https://www.rodsbooks.com/gdisk/repairing.html"
+reviewed = "not re-read"

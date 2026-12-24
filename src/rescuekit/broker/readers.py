@@ -15,11 +15,13 @@ from rescuekit.core.errors import RefusedError, RescueError
 from rescuekit.core.models import BlockDevice
 from rescuekit.core.paths import SHARED_REPORT_FILE, TARGET_ROOT
 from rescuekit.core.text import human_size, visible
+from rescuekit.diagnostics.packages import describe_damage, recent_changes
 from rescuekit.disks.devices import get_device, list_block_devices
 from rescuekit.disks.mounts import is_mounted
+from rescuekit.playbooks import all_playbooks, get_playbook, search
+from rescuekit.systems.files import inside
 
 MAX_OUTPUT = 200_000
-_MAX_LINKS = 40
 _MAX_ENTRIES = 2000
 
 _SECRET_NAMES = {
@@ -59,29 +61,14 @@ def resolve_target_path(raw: str, root: Path = TARGET_ROOT) -> Path:
         raw = raw[len(root_text) :]
     if ".." in PurePosixPath(raw).parts:
         raise RefusedError("The path may not contain '..'.")
-    pending = [part for part in reversed(PurePosixPath("/", raw).parts) if part != "/"]
-    resolved: list[str] = []
-    links = 0
-    while pending:
-        part = pending.pop()
-        if part == "..":
-            if resolved:
-                resolved.pop()
-            continue
-        here = root.joinpath(*resolved, part)
-        if here.is_symlink():
-            links += 1
-            if links > _MAX_LINKS:
-                raise RefusedError("The path has too many links.")
-            link = PurePosixPath(here.readlink())
-            if link.is_absolute():
-                resolved.clear()
-            pending.extend(item for item in reversed(link.parts) if item != "/")
-        else:
-            resolved.append(part)
-    if is_secret(PurePosixPath("/", *resolved)) or is_secret(PurePosixPath("/", raw)):
+    try:
+        path = inside(root, raw)
+    except OSError as error:
+        raise RefusedError("The path has too many links.") from error
+    resolved = path.relative_to(root)
+    if is_secret(PurePosixPath("/", resolved)) or is_secret(PurePosixPath("/", raw)):
         raise RefusedError("This file can hold passwords or private keys, so it is not shared.")
-    return root.joinpath(*resolved)
+    return path
 
 
 def read_file(raw: str, *, tail: bool = False, root: Path = TARGET_ROOT) -> str:
@@ -182,6 +169,28 @@ def _list_devices(_args: Mapping[str, str]) -> str:
     )
 
 
+def _selected_root() -> Path:
+    if not is_mounted(TARGET_ROOT):
+        raise RescueError("No system is selected. Ask the operator to select one under Disks.")
+    return TARGET_ROOT
+
+
+def _changes(_args: Mapping[str, str]) -> str:
+    return "\n".join(recent_changes(_selected_root())) or "No package log was found."
+
+
+def _packages(_args: Mapping[str, str]) -> str:
+    return describe_damage(_selected_root())
+
+
+def _playbooks(args: Mapping[str, str]) -> str:
+    text = args.get("text", "")
+    books = search(text) if text else list(all_playbooks().values())
+    return "\n".join(f"{book.id}  {book.title}" for book in books) or (
+        "Nothing fits. Read `rescue read playbook LX-13` for unknown problems."
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class ReadOperation:
     help: str
@@ -208,6 +217,14 @@ READ_OPERATIONS: dict[str, ReadOperation] = {
     "efi": ReadOperation("Firmware boot entries", lambda _args: _run("efibootmgr", "--verbose")),
     "dmesg": ReadOperation("Kernel messages of this session", lambda _args: _run("dmesg")),
     "journal": ReadOperation("Log of the broken system", _journal, (), ("priority",)),
+    "playbooks": ReadOperation(
+        "Known problems. Add a message or words to search", _playbooks, (), ("text",)
+    ),
+    "playbook": ReadOperation(
+        "How to handle one known problem", lambda args: get_playbook(args["id"]).text(), ("id",)
+    ),
+    "changes": ReadOperation("The last package changes of the broken system", _changes),
+    "packages": ReadOperation("System files that are missing or empty", _packages),
     "ls": ReadOperation(
         "List a folder of the broken system",
         lambda args: list_directory(args["path"]),
