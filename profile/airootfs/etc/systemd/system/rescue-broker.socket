@@ -1,0 +1,14 @@
+[Unit]
+Description=Socket for agent requests
+Requires=rescue-lockdown.service
+After=rescue-lockdown.service
+
+[Socket]
+ListenStream=/run/rescue/broker.sock
+SocketMode=0660
+SocketUser=root
+SocketGroup=rescue-clients
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

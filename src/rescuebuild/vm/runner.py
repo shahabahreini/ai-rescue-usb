@@ -1,0 +1,162 @@
+"""The VM test suites.
+
+`boot`   the image starts under UEFI and BIOS, gets an address and isolates the agent user
+`stick`  the encrypted partition is created on the stick, which still boots afterwards
+`disks`  a full diagnosis changes nothing, and an approved repair changes only its target
+"""
+
+import shutil
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+from rescuebuild.image.engine import EngineError
+from rescuebuild.vm.fixtures import (
+    PASSPHRASE,
+    REPAIR_DISK,
+    UNCHANGED_DISKS,
+    create_test_disks,
+    disk_checksum,
+)
+from rescuebuild.vm.qemu import start_vm, vm_argv
+
+_BOOT_TIMEOUT = 900
+_DISK_TIMEOUT = 1800
+_STICK_SPACE = 512 * 1024 * 1024
+_FILESYSTEMS = ["btrfs", "ext4", "ext4", "ext4", "ntfs", "vfat", "xfs"]
+
+
+def repair_scenario() -> dict[str, Any]:
+    """Approved repairs of one disk, and commands that try to reach another one.
+
+    `{LABEL}` is replaced in the VM by the device with that filesystem label.
+    """
+    target, victim = "{REPAIR}", "{XFSDISK}"
+    dd = ["dd", "if=/dev/zero", "bs=512", "count=1", "conv=notrunc,fsync"]
+
+    def command(*argv: str) -> dict[str, Any]:
+        return {"kind": "command", "target": target, "reason": "VM test", "argv": list(argv)}
+
+    repairs = [
+        {"name": "check filesystem", "proposal": command("tune2fs", "-m", "1", target)},
+        {
+            "name": "write file",
+            "proposal": {
+                "kind": "write-file",
+                "target": target,
+                "reason": "VM test",
+                "file_path": "/etc/hostname",
+                "file_content": "repaired\n",
+            },
+        },
+        {"name": "other disk", "blocked": True, "proposal": command(*dd, f"of={victim}")},
+        {
+            "name": "sibling partition",
+            "blocked": True,
+            "proposal": command(*dd, "of={REPAIRESP}"),
+        },
+        {
+            "name": "unlock another disk",
+            "blocked": True,
+            "proposal": command("hdparm", "-r0", victim),
+        },
+    ]
+    return {"passphrase": PASSPHRASE, "filesystems": [], "repairs": repairs}
+
+
+def test_boot(iso: Path, firmware: str, folder: Path) -> list[str]:
+    argv = vm_argv(iso, firmware, [], {"filesystems": []}, variables=folder / "boot.vars")
+    return _problems(start_vm(argv, folder / f"boot-{firmware}.log", _BOOT_TIMEOUT).outcome)
+
+
+def test_diagnosis(iso: Path, disks: dict[str, Path], folder: Path) -> list[str]:
+    chosen = {name: disks[name] for name in UNCHANGED_DISKS}
+    before = {name: disk_checksum(path) for name, path in chosen.items()}
+    scenario = {"passphrase": PASSPHRASE, "filesystems": _FILESYSTEMS}
+    argv = vm_argv(iso, "uefi", chosen.values(), scenario, variables=folder / "diagnosis.vars")
+    outcome = start_vm(argv, folder / "diagnosis.log", _DISK_TIMEOUT).outcome
+    changed = [name for name, path in chosen.items() if disk_checksum(path) != before[name]]
+    return _problems(outcome) + [f"diagnosis changed the disk '{name}'" for name in changed]
+
+
+def test_repair(iso: Path, disks: dict[str, Path], folder: Path) -> list[str]:
+    target, victim = disks[REPAIR_DISK], folder / "victim.img"
+    shutil.copyfile(disks["xfs"], victim)
+    before = {path: disk_checksum(path) for path in (target, victim)}
+    argv = vm_argv(iso, "bios", [target, victim], repair_scenario())
+    scenario = start_vm(argv, folder / "repair.log", _DISK_TIMEOUT)
+    # This suite opens no filesystems for diagnosis, so that check does not apply here.
+    problems = [p for p in _problems(scenario.outcome) if not p.startswith("diagnosis:")]
+    if disk_checksum(victim) != before[victim]:
+        problems.append("a repair changed a disk that was not its target")
+    if disk_checksum(target) == before[target]:
+        problems.append("the approved repair did not change its target")
+    return problems
+
+
+def test_stick(iso: Path, folder: Path) -> list[str]:
+    """Create the encrypted partition on a stick, then open it after a restart in each mode."""
+    stick = folder / "stick.img"
+    shutil.copyfile(iso, stick)
+    with stick.open("r+b") as file:
+        file.truncate(iso.stat().st_size + _STICK_SPACE)
+    for firmware, step in (("uefi", "create"), ("bios", "unlock"), ("uefi", "unlock")):
+        scenario = {"passphrase": PASSPHRASE, "storage": step}
+        name = f"stick-{step}-{firmware}"
+        argv = vm_argv(
+            stick, firmware, [], scenario, as_stick=True, variables=folder / "stick.vars"
+        )
+        if problems := _problems(start_vm(argv, folder / f"{name}.log", _BOOT_TIMEOUT).outcome):
+            return [f"{name}: {problem}" for problem in problems]
+    return []
+
+
+def _problems(outcome: dict[str, Any]) -> list[str]:
+    return [
+        f"{name}: {check['detail']}"
+        for name, check in outcome["checks"].items()
+        if not check["passed"]
+    ]
+
+
+def run_vm_tests(iso: Path, *, firmware: str = "both", suite: str = "all", keep: bool) -> int:
+    if not iso.is_file():
+        raise EngineError(f"{iso} does not exist.")
+    folder = Path(tempfile.mkdtemp(prefix="rescue-vm-", dir=iso.parent))
+    failed = False
+    try:
+        jobs: dict[str, Any] = {}
+        if suite in {"boot", "all"}:
+            for name in ("uefi", "bios") if firmware == "both" else (firmware,):
+                jobs[f"boot-{name}"] = lambda name=name: test_boot(iso, name, folder)
+        if suite in {"disks", "all"}:
+            disks = create_test_disks(folder)
+            jobs["diagnosis"] = lambda: test_diagnosis(iso, disks, folder)
+            jobs["repair"] = lambda: test_repair(iso, disks, folder)
+        if suite in {"stick", "all"}:
+            jobs["stick"] = lambda: test_stick(iso, folder)
+
+        def timed(job: Any) -> tuple[list[str], float]:
+            started = time.monotonic()
+            try:
+                return job(), time.monotonic() - started
+            except EngineError as error:
+                return [str(error)], time.monotonic() - started
+
+        # Two at a time: an emulated VM uses several processor cores.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            running = {name: pool.submit(timed, job) for name, job in jobs.items()}
+            for name, future in running.items():
+                problems, seconds = future.result()
+                failed |= bool(problems)
+                print(f"{'FAIL' if problems else 'pass'}  {name}  ({seconds:.0f} s)", flush=True)
+                for problem in problems:
+                    print(f"      {problem}", flush=True)
+        if failed or keep:
+            print(f"Logs: {folder}")
+        return 1 if failed else 0
+    finally:
+        if not (failed or keep):
+            shutil.rmtree(folder)

@@ -1,0 +1,23 @@
+[Unit]
+Description=Read-only disk access and repair proposals for agents
+Requires=rescue-broker.socket rescue-lockdown.service
+After=rescue-lockdown.service
+
+[Service]
+ExecStart=/usr/local/bin/rescue broker
+Restart=on-failure
+# The broker only reads. These limits hold even if it has a bug.
+DevicePolicy=closed
+DeviceAllow=block-* r
+DeviceAllow=char-nvme r
+ProtectSystem=strict
+ReadWritePaths=/run/rescue
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_SYS_RAWIO CAP_SYS_ADMIN CAP_SYSLOG
+MemoryMax=512M

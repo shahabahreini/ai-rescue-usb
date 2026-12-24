@@ -1,0 +1,7 @@
+# Added to releng's package list. One name per line.
+btop
+dmidecode
+networkmanager
+python
+python-textual
+qrencode

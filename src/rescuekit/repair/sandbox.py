@@ -1,0 +1,64 @@
+"""Running an approved command so that it can open only the devices it was approved for.
+
+A read-only flag does not bind root, so the command runs in its own systemd unit with a
+device allow list enforced by the kernel, without network access or module loading.
+"""
+
+from collections.abc import Iterable
+from pathlib import Path
+
+from rescuekit.core.command import CommandResult, run_command
+from rescuekit.core.models import BlockDevice
+from rescuekit.core.paths import DATA_ROOT, RUN_DIR
+
+REPAIR_TIMEOUT = 6 * 60 * 60
+_CAPABILITIES = "~CAP_SYS_MODULE CAP_SYS_PTRACE CAP_SYS_BOOT CAP_NET_ADMIN CAP_BPF CAP_MKNOD"
+
+
+def sandbox_argv(
+    unit: str,
+    argv: Iterable[str],
+    devices: Iterable[BlockDevice],
+    *,
+    root: Path | None = None,
+    writable: Iterable[str] = (),
+) -> list[str]:
+    properties = [
+        "DevicePolicy=closed",
+        *(f"DeviceAllow={device.path} rw" for device in devices),
+        "PrivateNetwork=yes",
+        "PrivateTmp=yes",
+        "NoNewPrivileges=yes",
+        "ProtectKernelModules=yes",
+        "ProtectKernelTunables=no",
+        f"CapabilityBoundingSet={_CAPABILITIES}",
+        "KillMode=control-group",
+        f"RuntimeMaxSec={REPAIR_TIMEOUT}",
+    ]
+    if root is None:
+        properties += [
+            "ProtectSystem=strict",
+            "ProtectHome=yes",
+            f"InaccessiblePaths={RUN_DIR} -{DATA_ROOT}",
+            *(f"ReadWritePaths={path}" for path in writable),
+        ]
+    else:
+        properties += [f"RootDirectory={root}", "MountAPIVFS=yes"]
+    command = ["systemd-run", "--quiet", "--collect", "--wait", "--pipe", "--service-type=exec"]
+    command += [f"--unit={unit}", "--setenv=LC_ALL=C.UTF-8"]
+    command += [f"--property={item}" for item in properties]
+    return [*command, "--", *argv]
+
+
+def run_sandboxed(
+    unit: str,
+    argv: Iterable[str],
+    devices: Iterable[BlockDevice],
+    *,
+    root: Path | None = None,
+) -> CommandResult:
+    command = sandbox_argv(unit, argv, devices, root=root)
+    result = run_command(command, timeout=REPAIR_TIMEOUT + 60)
+    # If systemd-run itself was interrupted, the unit must not go on writing.
+    run_command(["systemctl", "stop", f"{unit}.service"], timeout=60)
+    return result

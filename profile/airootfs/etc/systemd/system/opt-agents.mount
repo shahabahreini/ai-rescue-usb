@@ -1,0 +1,11 @@
+[Unit]
+Description=Space for downloaded agents
+
+[Mount]
+What=tmpfs
+Where=/opt/agents
+Type=tmpfs
+Options=size=1G,mode=0755,nosuid,nodev
+
+[Install]
+WantedBy=multi-user.target

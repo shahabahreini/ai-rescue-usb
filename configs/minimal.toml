@@ -1,0 +1,4 @@
+# Rescue tools and diagnosis, no AI.
+preset = "minimal"
+use = "public"
+agents = []

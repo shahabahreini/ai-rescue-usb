@@ -1,0 +1,17 @@
+[Unit]
+Description=Check this image and report on the serial port
+After=multi-user.target rescue-lockdown.service rescue-broker.socket NetworkManager.service
+Wants=network-online.target
+After=network-online.target
+# Only a virtual machine started by the test tool supplies this credential.
+ConditionCredential=rescue.selftest
+
+[Service]
+Type=oneshot
+LoadCredential=rescue.selftest
+ExecStart=/usr/local/lib/rescue/selftest
+TimeoutStartSec=1200
+ExecStopPost=/usr/bin/systemctl poweroff --no-block
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,4 @@
+# Lock each disk the moment the kernel announces it, including disks plugged in later.
+# PROGRAM runs while the rule is read, so this happens before any other rule can use it.
+ACTION=="add", SUBSYSTEM=="block", KERNEL!="loop*|ram*|zram*|sr*|fd*|dm-*", PROGRAM="/usr/bin/blockdev --setro $devnode"
+# Mapped volumes are opened read-only by rescuekit.disks.unlock, which locks them itself.

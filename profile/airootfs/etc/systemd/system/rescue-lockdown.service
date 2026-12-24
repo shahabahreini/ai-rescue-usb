@@ -1,0 +1,14 @@
+[Unit]
+Description=Set every disk read-only
+DefaultDependencies=no
+After=systemd-udev-settle.service local-fs-pre.target
+Wants=systemd-udev-settle.service
+Before=sysinit.target rescue-broker.socket getty.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/rescue lockdown
+
+[Install]
+WantedBy=sysinit.target

@@ -1,0 +1,51 @@
+[project]
+name = "rescue-usb"
+version = "0.1.0"
+description = "A bootable rescue USB with enforced disk protection and optional AI assistants"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "GPL-3.0-or-later"
+dependencies = ["textual>=8.2,<9"]
+
+[project.scripts]
+rescue-build = "rescuebuild.cli:main"
+rescue = "rescuekit.cli:main"
+
+[dependency-groups]
+dev = ["mypy", "pytest", "pytest-asyncio", "ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rescuekit", "src/rescuebuild"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "PTH", "SIM", "RUF", "PL", "C4", "RET"]
+ignore = [
+  "S603",    # subprocess use is confined to core/command.py, which takes argument lists only
+  "PLR0913", # explicit keyword arguments read better than option bags here
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "PLR2004", "PLC0415", "PLR0911", "PLW1510"]
+"src/*/cli.py" = ["PLC0415"] # commands load only what they need, so `rescue read` stays fast
+"**/tui/**" = ["RUF012"] # Textual declares BINDINGS and CSS as class attributes
+
+[tool.mypy]
+strict = true
+packages = ["rescuekit", "rescuebuild"]
+mypy_path = "src"
+platform = "linux" # the runtime only runs there
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/tui"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q"

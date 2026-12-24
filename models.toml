@@ -1,0 +1,34 @@
+# Model catalogue. Each entry pins one revision, size and SHA256.
+
+[ah-mechanic-4b]
+name = "AH-Mechanic-1-4B"
+repository = "ahtx/AH-Mechanic-1-4B"
+revision = "9c83a23a0a15d23c66e9cac31268a9c80fd03f46"
+filename = "AH-Mechanic-1-4B-Q4_K_M.gguf"
+size_bytes = 2815884096
+sha256 = "5d4803541413a1f5769cf9dcd903c80d402e8db6b0d2fc6838f2c67642a30ed5"
+license = "Apache-2.0"
+summary = "For Linux administration."
+limits = "Tested only in containers. Its author found commands that deleted or overwrote things the task did not name, so read every proposal closely."
+
+[tmax-4b]
+name = "TMax 4B"
+repository = "samuelchristlie/tmax-4b-gguf"
+revision = "8b3990f34d3b565fbbf67b8a8944b92498789e35"
+filename = "allenai_tmax-4b-Q4_K_M.gguf"
+size_bytes = 2708804448
+sha256 = "6ef3bef7d7ecf3ef07a2362f40f9cf597578761a8c4066f45c7c2cf3778db3f1"
+license = "Apache-2.0"
+summary = "General tasks."
+limits = "Community conversion. Solves about one in five tasks of Terminal-Bench 2.0."
+
+[tmax-9b]
+name = "TMax 9B"
+repository = "samuelchristlie/tmax-9b-gguf"
+revision = "46008e630355e8dad49161a3b37db98e85d9336f"
+filename = "allenai_tmax-9b-Q4_K_M.gguf"
+size_bytes = 5629109152
+sha256 = "45d7e52020b0076449f85f516dacf80bf5161bfdb82c28b9b1c4cfb0bce8423e"
+license = "Apache-2.0"
+summary = "General tasks. Larger, slower."
+limits = "Community conversion. Needs a PC with at least 12 GB of RAM."

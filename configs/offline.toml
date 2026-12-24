@@ -1,0 +1,5 @@
+# A local model that needs neither a network nor a login. OpenCode is its client.
+preset = "offline"
+use = "private"
+agents = ["opencode"]
+model = "ah-mechanic-4b"

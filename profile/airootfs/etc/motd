@@ -1,0 +1,6 @@
+AI rescue USB. All disks are read-only.
+
+  rescue init       open the rescue menu
+  rescue diagnose   write a report without the menu
+  nmtui             connect to a network
+

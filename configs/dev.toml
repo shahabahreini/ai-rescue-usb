@@ -1,0 +1,4 @@
+# Fast compression for development and VM tests. Same contents as minimal.
+preset = "dev"
+agents = []
+compression = "zstd"

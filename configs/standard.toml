@@ -1,0 +1,4 @@
+# Codex and OpenCode in the image. Claude Code downloads after boot.
+preset = "standard"
+use = "public"
+agents = ["codex", "opencode", "claude-code"]

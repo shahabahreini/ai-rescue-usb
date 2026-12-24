@@ -1,0 +1,6 @@
+// The agents and the model server may not ask a system service to act for them.
+polkit.addRule(function (action, subject) {
+  if (subject.user === "agent" || subject.user === "rescue-model") {
+    return polkit.Result.NO;
+  }
+});

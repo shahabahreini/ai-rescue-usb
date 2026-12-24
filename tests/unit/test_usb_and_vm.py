@@ -1,0 +1,82 @@
+import json
+
+import pytest
+
+from rescuebuild.image.engine import EngineError
+from rescuebuild.usb import sticks, writer
+from rescuebuild.usb.sticks import Stick, UsbError, find_stick, parse_diskutil, parse_lsblk_sticks
+from rescuebuild.vm.qemu import read_selftest_result
+
+DISKUTIL = {
+    "WholeDisk": True, "Internal": False, "VirtualOrPhysical": "Physical", "BusProtocol": "USB",
+    "WritableMedia": True, "Size": 16_000_000_000, "DeviceIdentifier": "disk4",
+    "DeviceNode": "/dev/disk4", "MediaName": "Flash",
+}  # fmt: skip
+
+
+def test_a_usb_stick_is_listed():
+    assert parse_diskutil(DISKUTIL) == Stick("disk4", "/dev/disk4", "Flash", 16_000_000_000)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"Internal": True},
+        {"Internal": None},
+        {"WholeDisk": False},
+        {"BusProtocol": "PCI-Express"},
+        {"VirtualOrPhysical": "Virtual"},
+        {"WritableMedia": False},
+        {"Size": 0},
+        {"Size": 8_000_000_000_000},
+    ],
+)
+def test_other_disks_are_never_listed(change):
+    assert parse_diskutil(DISKUTIL | change) is None
+
+
+def test_linux_lists_only_usb_disks_without_the_running_system():
+    def disk(name, tran, mount=None):
+        return {
+            "name": name, "path": f"/dev/{name}", "type": "disk", "tran": tran, "size": 10**10,
+            "model": "M", "ro": False, "mountpoints": [None],
+            "children": [{"mountpoints": [mount]}],
+        }  # fmt: skip
+
+    data = {"blockdevices": [disk("sda", "sata"), disk("sdb", "usb"), disk("sdc", "usb", "/")]}
+    assert [stick.id for stick in parse_lsblk_sticks(data)] == ["sdb"]
+
+
+def test_a_stick_that_changed_is_refused(monkeypatch):
+    monkeypatch.setattr(sticks, "list_sticks", lambda: [Stick("disk4", "/dev/disk4", "x", 5)])
+    assert find_stick("disk4", 5)
+    with pytest.raises(UsbError):
+        find_stick("disk4", 6)
+
+
+@pytest.mark.parametrize("size", [writer._CHUNK * 2, writer._CHUNK + 700, 100])
+def test_the_image_is_written_and_checked(tmp_path, size):
+    iso, target = tmp_path / "a.iso", tmp_path / "stick"
+    data = bytes(range(256)) * (size // 256 + 1)
+    iso.write_bytes(data[:size])
+    target.write_bytes(b"\xff" * (size + 4096))
+    writer.write_image(iso, target, lambda *_args: None)
+    assert target.read_bytes()[:size] == data[:size]
+
+
+def test_a_stick_that_loses_data_is_reported(tmp_path, monkeypatch):
+    iso = tmp_path / "a.iso"
+    iso.write_bytes(b"x" * 1000)
+    target = tmp_path / "stick"
+    target.write_bytes(b"\0" * 4096)
+    monkeypatch.setattr(writer.os, "fsync", lambda _fd: target.write_bytes(b"\0" * 4096))
+    with pytest.raises(UsbError):
+        writer.write_image(iso, target, lambda *_args: None)
+
+
+def test_the_selftest_result_is_found_between_other_output():
+    result = json.dumps({"passed": True})
+    log = f"noise RESCUE-SELFTEST-BEGIN\r\nwarning\r\n{result}\r\nRESCUE-SELFTEST-END more"
+    assert read_selftest_result(log) == {"passed": True}
+    with pytest.raises(EngineError):
+        read_selftest_result("kernel panic")
