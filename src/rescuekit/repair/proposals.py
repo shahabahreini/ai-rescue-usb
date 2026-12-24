@@ -33,6 +33,7 @@ from rescuekit.disks.devices import (
     list_block_devices,
     physical_disks,
 )
+from rescuekit.disks.mounts import mount_options_for
 
 MAX_PENDING = 20
 MAX_ARGUMENTS = 64
@@ -51,6 +52,22 @@ _INTERPRETERS = (
     "timeout", "watch", "nice", "ionice", "setsid", "stdbuf", "flock", "make", "git", "tar",
     "rescue", "blockdev", "insmod", "modprobe", "kexec", "mount", "umount", "dmsetup",
 )  # fmt: skip
+
+# These act on the system they run in, which for a plain command is the rescue stick.
+_BOOT_TOOLS = {
+    "mkinitcpio", "dracut", "update-initramfs", "grub-install", "grub-mkconfig", "update-grub",
+    "bootctl", "pacman", "apt", "apt-get", "dnf", "passwd",
+}  # fmt: skip
+_ERASING = {
+    "wipefs", "blkdiscard", "shred", "dd", "sfdisk", "sgdisk", "gdisk", "fdisk", "parted",
+    "pvcreate", "vgremove", "lvremove", "pvremove", "mke2fs", "badblocks",
+}  # fmt: skip
+
+
+def erases_data(proposal: Proposal) -> bool:
+    """Whether the command can destroy a filesystem or a partition table."""
+    names = {PurePosixPath(argument).name for argument in proposal.argv[:1]}
+    return bool(names & _ERASING) or any(name.startswith(("mkfs", "mkswap")) for name in names)
 
 
 def is_interpreter(name: str) -> bool:
@@ -123,6 +140,26 @@ def identify_disks(
     return tuple(disk_identity(disks[path]) for path in sorted(disks))
 
 
+def _checked_command(
+    kind: ProposalKind, argv: tuple[str, ...], mounts: list[ExtraMount]
+) -> tuple[str, ...]:
+    if is_interpreter(argv[0]):
+        raise RefusedError(
+            f"'{argv[0]}' can run other commands, so the approver could not see what "
+            "happens. Propose the final command itself."
+        )
+    if kind is not ProposalKind.COMMAND:
+        return argv
+    if PurePosixPath(argv[0]).name in _BOOT_TOOLS:
+        raise RefusedError(
+            f"'{argv[0]}' must run inside the broken system. Use the 'chroot' form, and "
+            "--mount for a separate boot or EFI partition."
+        )
+    if mounts:
+        raise RefusedError("Extra mounts are only for commands inside the system.")
+    return (find_program(argv[0]), *argv[1:])
+
+
 def build_proposal(data: Mapping[str, Any]) -> Proposal:
     """Check a request from an agent and turn it into an immutable proposal."""
     known = {"kind", "target", "reason", "argv", "mounts", "devices", "file_path", "file_content"}
@@ -148,22 +185,17 @@ def build_proposal(data: Mapping[str, Any]) -> Proposal:
     else:
         if not argv or file_path or file_content:
             raise RefusedError("A command proposal needs a command and no file.")
-        if is_interpreter(argv[0]):
-            raise RefusedError(
-                f"'{argv[0]}' can run other commands, so the approver could not see what "
-                "happens. Propose the final command itself."
-            )
-        if kind is ProposalKind.COMMAND:
-            argv = (find_program(argv[0]), *argv[1:])
-            if mounts:
-                raise RefusedError("Extra mounts are only for commands inside the system.")
+        argv = _checked_command(kind, argv, mounts)
 
     devices = list_block_devices()
+    target = get_device(_text(data, "target", 256, required=True), devices)
+    if kind is not ProposalKind.COMMAND:
+        mount_options_for(target.fstype)  # refuses anything that is not a filesystem
     proposal = Proposal(
         id=secrets.token_hex(3),
         created=datetime.now(UTC).isoformat(timespec="seconds"),
         kind=kind,
-        target=get_device(_text(data, "target", 256, required=True), devices).path,
+        target=target.path,
         reason=_text(data, "reason", MAX_REASON, required=True),
         disks=(),
         argv=argv,

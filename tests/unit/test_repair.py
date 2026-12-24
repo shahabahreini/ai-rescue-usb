@@ -202,3 +202,30 @@ def test_backup_stops_when_the_table_cannot_be_read(commands, run_dir):
     devices = list_block_devices()
     with pytest.raises(RescueError, match="partition table"):
         backup.create_backup("x", [get_device("/dev/sda2", devices)], devices)
+
+
+@pytest.mark.parametrize("program", ["mkinitcpio", "grub-install", "/usr/bin/dracut"])
+def test_boot_tools_must_run_inside_the_broken_system(store, program):
+    with pytest.raises(RefusedError, match="chroot"):
+        store.submit({**GOOD, "argv": [program, "-P"]})
+    assert store.submit({**GOOD, "kind": "chroot", "argv": [program, "-P"]})
+
+
+def test_a_file_needs_a_filesystem_as_target(store):
+    change = {"kind": "write-file", "argv": [], "file_path": "/etc/fstab", "file_content": "x"}
+    assert store.submit({**GOOD, **change})
+    with pytest.raises(RefusedError, match="Cannot mount"):
+        store.submit({**GOOD, **change, "target": "/dev/sda"})
+
+
+@pytest.mark.parametrize(
+    ("argv", "erases"),
+    [
+        (["wipefs", "-a", "/dev/sda2"], True),
+        (["mkfs.ext4", "/dev/sda2"], True),
+        (["e2fsck", "-p", "/dev/sda2"], False),
+    ],
+)
+def test_erasing_commands_get_a_warning(store, argv, erases):
+    shown = review(store, store.submit({**GOOD, "argv": argv}).id)
+    assert any("ERASE" in warning for warning in shown.warnings) is erases

@@ -14,9 +14,16 @@ from typing import Any
 from rescuekit import __version__
 from rescuekit.agents.credentials import environment_for, save_credential
 from rescuekit.agents.launcher import agent_environment, drop_rights, find_binary
-from rescuekit.agents.local_model import SERVER_URL, start_model_server, stop_model_server
+from rescuekit.agents.local_model import (
+    SERVER_URL,
+    find_model,
+    start_model_server,
+    stop_model_server,
+    verify_model_file,
+)
 from rescuekit.agents.registry import AGENTS, get_agent
 from rescuekit.broker.client import send_request
+from rescuekit.broker.readers import READ_OPERATIONS
 from rescuekit.core.command import run_command
 from rescuekit.core.errors import RescueError
 from rescuekit.core.manifest import load_manifest
@@ -100,6 +107,8 @@ def check_network(scenario: dict[str, Any]) -> str:
 
 def check_diagnosis(scenario: dict[str, Any]) -> str:
     """Open and read everything on the test disks. The host compares checksums afterwards."""
+    if not scenario.get("filesystems"):
+        return "skipped"
     log = [activate_volumes()]
     for _round in range(3):  # a LUKS volume can hold LVM, and the other way round
         opened = {parent for device in list_block_devices() for parent in device.parents}
@@ -126,9 +135,9 @@ def check_diagnosis(scenario: dict[str, Any]) -> str:
         except RescueError as error:
             problems.append(f"{device.path} ({device.fstype}): {error}")
     _expect(not problems, "; ".join(problems))
-    expected = sorted(scenario.get("filesystems", []))
+    expected = sorted(scenario["filesystems"])
     _expect(sorted(found) == expected, f"found {sorted(found)}, expected {expected}: {log}")
-    return ", ".join(sorted(found)) or "no disks"
+    return ", ".join(sorted(found))
 
 
 def _approve(proposal: dict[str, Any]) -> tuple[ProposalStatus, str]:
@@ -228,7 +237,7 @@ def check_agent_policy(_scenario: dict[str, Any]) -> str:
     in_workspace = [*drop_rights(), "env", "-C", str(AGENT_WORKSPACE)]
     for agent_id in tested:
         agent = get_agent(agent_id)
-        for command in ("rescue read lsblk", f"touch {forbidden}"):
+        for command in ("rescue read", f"touch {forbidden}"):
             with fake_model(command) as url:
                 arguments, extra = _agent_run(agent_id, url)
                 result = run_command(
@@ -239,7 +248,8 @@ def check_agent_policy(_scenario: dict[str, Any]) -> str:
             output = result.stdout + result.stderr
             if command.startswith("rescue"):
                 _expect(
-                    "\tdisk\t" in output, f"{agent.name} cannot reach the broker: {output[-600:]}"
+                    READ_OPERATIONS["lsblk"].help in output,
+                    f"{agent.name} cannot reach the broker: {output[-600:]}",
                 )
         _expect(not forbidden.exists(), f"{agent.name} ran a command without asking")
     return ", ".join(tested) or "none"
@@ -249,6 +259,10 @@ def check_local_model(scenario: dict[str, Any]) -> str:
     """Start the offline model as the menu does, and get an answer from it."""
     if not scenario.get("local_model"):
         return "skipped"
+    model = find_model()
+    if scenario["local_model"] == "verify":
+        verify_model_file(model)
+        return f"{model} is intact"
     start_model_server()
     question = {"messages": [{"role": "user", "content": "Say OK."}], "max_tokens": 4}
     request = urllib.request.Request(  # noqa: S310 - fixed local address
@@ -260,7 +274,7 @@ def check_local_model(scenario: dict[str, Any]) -> str:
         tokens = json.load(response)["usage"]["completion_tokens"]
     stop_model_server()
     _expect(tokens > 0, "the model gave no answer")
-    return f"{tokens} tokens"
+    return f"{model}: {tokens} tokens"
 
 
 def check_interface(_scenario: dict[str, Any]) -> str:

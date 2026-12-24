@@ -1,6 +1,7 @@
 """Command line of the builder. Without a command it opens the TUI."""
 
 import argparse
+import signal
 import sys
 import time
 from pathlib import Path
@@ -111,6 +112,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    # Leave through the usual cleanup, which removes the build container.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     try:
         return int(args.run(args))
     except (BuildError, ConfigError, EngineError, ModelError) as error:

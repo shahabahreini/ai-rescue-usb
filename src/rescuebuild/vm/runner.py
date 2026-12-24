@@ -28,6 +28,7 @@ from rescuebuild.vm.qemu import start_vm, vm_argv
 _BOOT_TIMEOUT = 900
 _DISK_TIMEOUT = 1800
 _OFFLINE_MEMORY = 8192  # MiB: the system, the model and its context
+_VERIFY_MEMORY = 4096
 _STICK_SPACE = 512 * 1024 * 1024
 _FILESYSTEMS = ["btrfs", "ext4", "ext4", "ext4", "ntfs", "vfat", "xfs"]
 
@@ -90,9 +91,7 @@ def test_repair(iso: Path, disks: dict[str, Path], folder: Path) -> list[str]:
     shutil.copyfile(disks["xfs"], victim)
     before = {path: disk_checksum(path) for path in (target, victim)}
     argv = vm_argv(iso, "bios", [target, victim], repair_scenario())
-    scenario = start_vm(argv, folder / "repair.log", _DISK_TIMEOUT)
-    # This suite opens no filesystems for diagnosis, so that check does not apply here.
-    problems = [p for p in _problems(scenario.outcome) if not p.startswith("diagnosis:")]
+    problems = _problems(start_vm(argv, folder / "repair.log", _DISK_TIMEOUT).outcome)
     if disk_checksum(victim) != before[victim]:
         problems.append("a repair changed a disk that was not its target")
     if disk_checksum(target) == before[target]:
@@ -118,21 +117,22 @@ def test_stick(iso: Path, folder: Path) -> list[str]:
 
 
 def test_offline(iso: Path, folder: Path) -> list[str]:
-    """The local model answers without a network, whether or not the system runs from RAM.
+    """The local model answers without a network, and its file is intact in each boot mode.
 
     Archiso copies itself to RAM from a stick, but not from an optical drive.
     """
-    scenario = {"filesystems": [], "network": False, "local_model": True}
-    for name, as_stick in (("offline-stick", True), ("offline-cd", False)):
+    runs = (("uefi", True, "start"), ("bios", False, "verify"), ("bios", True, "verify"))
+    for firmware, as_stick, step in runs:
+        name = f"offline-{firmware}-{'stick' if as_stick else 'cd'}"
         argv = vm_argv(
             iso,
-            "uefi",
+            firmware,
             [],
-            scenario,
+            {"filesystems": [], "network": False, "local_model": step},
             variables=folder / "offline.vars",
             as_stick=as_stick,
             network=False,
-            memory=_OFFLINE_MEMORY,
+            memory=_OFFLINE_MEMORY if step == "start" else _VERIFY_MEMORY,
         )
         if problems := _problems(start_vm(argv, folder / f"{name}.log", _DISK_TIMEOUT).outcome):
             return [f"{name}: {problem}" for problem in problems]

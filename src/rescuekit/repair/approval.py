@@ -41,7 +41,12 @@ from rescuekit.disks.mounts import (
     unmount,
 )
 from rescuekit.repair.backup import backup_folder, create_backup
-from rescuekit.repair.proposals import ProposalStore, identify_disks, involved_devices
+from rescuekit.repair.proposals import (
+    ProposalStore,
+    erases_data,
+    identify_disks,
+    involved_devices,
+)
 from rescuekit.repair.sandbox import run_sandboxed
 
 Progress = Callable[[str], None]
@@ -135,6 +140,8 @@ def review(store: ProposalStore, proposal_id: str) -> Review:
                 warnings.append(f"{disk.path} is failing. Copy it with ddrescue first.")
     except RescueError as error:
         blocked = str(error)
+    if erases_data(proposal):
+        warnings.append("THIS CAN ERASE DATA. It is rarely right for a PC that does not start.")
     if proposal.kind is ProposalKind.CHROOT:
         warnings.append(
             "This runs a program from the broken disk. Reject it if you do not trust it."

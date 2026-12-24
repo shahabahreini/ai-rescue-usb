@@ -2,4 +2,4 @@
 preset = "offline"
 use = "private"
 agents = ["opencode"]
-model = "ah-mechanic-4b"
+model = "tmax-4b"

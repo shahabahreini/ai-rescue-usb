@@ -6,7 +6,7 @@ import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 from rescuekit import __version__
 from rescuekit.core.errors import RescueError
@@ -125,10 +125,27 @@ def _selftest(_args: argparse.Namespace) -> int:
     return 0 if result["passed"] else 1
 
 
+PROPOSE_EXAMPLES = """\
+Correct forms:
+  rescue propose command --target /dev/sda2 --reason "WHY" -- e2fsck -p /dev/sda2
+  rescue propose chroot --target /dev/sda2 --reason "WHY" -- mkinitcpio -P
+  rescue propose write-file --target /dev/sda2 --path /etc/fstab --content-from drafts/fstab \\
+      --reason "WHY"
+"""
+
+
+class CommandParser(argparse.ArgumentParser):
+    """Shows the correct forms after a mistake, so an assistant can fix its next try."""
+
+    def error(self, message: str) -> NoReturn:
+        help_text = PROPOSE_EXAMPLES if "propose" in self.prog else self.format_usage()
+        self.exit(2, f"{self.prog}: {message}\n{help_text}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="rescue", description="AI rescue USB")
     parser.add_argument("--version", action="version", version=__version__)
-    commands = parser.add_subparsers(dest="name", required=True)
+    commands = parser.add_subparsers(dest="name", required=True, parser_class=CommandParser)
 
     def add(name: str, run: Callable[[argparse.Namespace], int], text: str) -> Any:
         command = commands.add_parser(name, help=text, description=text)
@@ -145,7 +162,7 @@ def build_parser() -> argparse.ArgumentParser:
     read.add_argument("argument", nargs="?")
 
     propose = add("propose", _propose, "Ask the operator to approve a repair")
-    kinds = propose.add_subparsers(dest="kind", required=True)
+    kinds = propose.add_subparsers(dest="kind", required=True, parser_class=CommandParser)
     for kind, text in (
         ("command", "Run a program from the rescue system on a device"),
         ("chroot", "Run a program inside the broken system"),
