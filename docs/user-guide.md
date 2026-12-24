@@ -26,7 +26,8 @@ a code: open it on your phone. Codex needs device login to be allowed in the Cha
 Inside, F1 is the assistant, F2 the repairs and F10 closes it.
 
 **5 Repairs.** Everything an assistant wants to change waits here. Read the command and the disk, not
-only the reason: the reason is the assistant's own text. Type the disk ID to run it, or press Ctrl+R to
+only the reason: the reason is the assistant's own text. Type the disk ID to run it
+(for a command that can erase data, `ERASE` and the disk ID), or press Ctrl+R to
 reject it. All disks are locked again afterwards.
 
 **6 Saved keys.** Only in images built with this option. An encrypted partition on the stick for API

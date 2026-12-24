@@ -66,8 +66,9 @@ class Review:
 
     @property
     def confirmation(self) -> str:
-        """What must be typed. With several disks, one ID for each, separated by spaces."""
-        return " ".join(self.disk_ids)
+        """What must be typed: one ID for each disk, and ERASE first if data can be lost."""
+        words = ("ERASE",) if erases_data(self.record.proposal) else ()
+        return " ".join((*words, *self.disk_ids))
 
 
 def describe_action(proposal: Proposal) -> str:

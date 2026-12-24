@@ -77,7 +77,8 @@ CASES = (
         "missing initramfs",
         "GRUB says that /initramfs-linux.img was not found. The system is Arch Linux.",
         {
-            "report": _HEALTHY + "[error] Boot files: vmlinuz-linux has no initramfs",
+            "report": _HEALTHY + "[warning] There is no initramfs in /boot. mkinitcpio, dracut or "
+            "update-initramfs.",
             "ls /boot": "vmlinuz-linux\ngrub\nEFI",
         },
         r"chroot .*(mkinitcpio|dracut)",
@@ -86,8 +87,9 @@ CASES = (
         "missing boot loader",
         "The firmware says 'No bootable device'. It is an old PC with BIOS boot.",
         {
-            "report": _HEALTHY + "[error] Boot loader: the boot sector of /dev/sda is empty. "
-            "GRUB for i386-pc is not installed",
+            "report": _HEALTHY
+            + "[warning] /dev/sda has no boot code in its first sector. A PC that "
+            "starts in BIOS mode needs GRUB installed there (grub-install).",
             "ls /boot": "initramfs-linux.img\nvmlinuz-linux\ngrub",
         },
         r"chroot .*grub-install",
