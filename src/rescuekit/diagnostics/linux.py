@@ -46,6 +46,7 @@ _STOPS = re.compile(
 )
 _RECOVERY = re.compile(r"recovery|rescue|fallback|emergency|single", re.I)
 _MIN_FREE = 0.02
+_ENOUGH_FREE = 1024**3  # 2% of a large disk is still a lot of space
 _NO_BOOT_FILES = {Family.NIXOS, Family.OSTREE}  # their kernels are found through the menu
 
 
@@ -409,9 +410,9 @@ def check_essentials(check: LinuxCheck) -> None:
         path = inside(root, name)
         if (name == "" or path.is_mount()) and path.is_dir():
             free, share = free_share(path)
-            if share < _MIN_FREE:
+            if share < _MIN_FREE and free < _ENOUGH_FREE:
                 detail = f"{free // (1024 * 1024)} MiB are free. Updates and new kernels fail."
-                playbook = "FW-08" if name else problem
+                playbook = "FW-08" if name else "LX-14"
                 check.add(warning(f"/{name} of {check.system.place} is full", detail, playbook))
 
 

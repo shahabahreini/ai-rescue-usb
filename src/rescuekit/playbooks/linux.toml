@@ -180,3 +180,14 @@ fix = "Work through the stages. 1. Does the firmware show the disk and an entry?
 care = "Say what is certain and what is a guess. If nothing explains it, recommend saving the data first."
 source = "written for this tool"
 reviewed = "2026-12-24"
+
+[[problem]]
+id = "LX-14"
+title = "A filesystem is full"
+stage = "services"
+support = "diagnose"
+fix = "Find what uses the space: `rescue read ls /var/log`, `/var/cache` and `/var/lib`. Usual causes are package caches, logs, old kernels in /boot, snapshots and container images. Remove packages and caches with the system's own tool, such as `apt-get clean`, `dnf clean all` or `pacman -Scc`."
+care = "Never delete files by hand in /boot, /usr or /var/lib. On Btrfs, deleted files stay in snapshots. Let the owner choose personal files."
+seen = ["no space left on device", "disk quota exceeded", "filesystem .{0,40}is full"]
+source = "written for this tool"
+reviewed = "2026-12-24"

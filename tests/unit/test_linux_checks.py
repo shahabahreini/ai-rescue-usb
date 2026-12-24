@@ -185,3 +185,11 @@ def test_things_that_are_not_an_initramfs(tmp_path, content):
 def test_the_version_of_a_kernel(tmp_path):
     (tmp_path / "k").write_bytes(kernel())
     assert read_kernel(tmp_path / "k").version == VERSION
+
+
+def test_full_filesystems(root, monkeypatch):
+    space = [5 * 1024**2, 0.001]
+    monkeypatch.setattr("rescuekit.diagnostics.linux.free_share", lambda _path: tuple(space))
+    assert "is full" in check(root)
+    space[0] = 70 * 1024**3  # little of a large disk, but enough
+    assert check(root) == ""

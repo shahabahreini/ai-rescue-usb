@@ -105,7 +105,7 @@ def test_damage_after_a_power_cut(tmp_path):
 
 def test_the_catalogue():
     books = all_playbooks()
-    assert len(books) == 113
+    assert len(books) == 114
     for book in books.values():
         assert book.stage in {"firmware", "loader", "kernel", "services", "any"}, book.id
         assert book.support in Support

@@ -6,7 +6,7 @@ Made from `src/rescuekit/playbooks/` by `scripts/list_problems.py`. Do not edit 
 | --- | --- | --- |
 | tested | found and repaired in virtual machines, and the system started afterwards | 0 |
 | assisted | found or explained, with a repair that was not tested | 57 |
-| diagnose | found or explained; you do the repair | 23 |
+| diagnose | found or explained; you do the repair | 24 |
 | handoff | explained; the system's own recovery repairs it | 33 |
 
 "Not re-read" means that the source could not be opened when the entry was written.
@@ -126,6 +126,7 @@ Made from `src/rescuekit/playbooks/` by `scripts/list_problems.py`. Do not edit 
 | LX-11 | System files are missing or empty | assisted | written for this tool |
 | LX-12 | The system starts but a service or the desktop fails | diagnose | written for this tool |
 | LX-13 | A problem that this catalogue does not contain | diagnose | written for this tool |
+| LX-14 | A filesystem is full | diagnose | written for this tool |
 
 ## macOS
 
