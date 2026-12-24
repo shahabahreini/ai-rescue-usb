@@ -153,7 +153,7 @@ _SYSTEMS: dict[str, tuple[BootFault, ...]] = {
         healthy("fedora"),
         BootFault(
             "fedora.stub-uuid",
-            "start file efi/fedora/grub.cfg",
+            "start file EFI/fedora/grub.cfg",
             (_write("{ESP}", "/EFI/fedora/grub.cfg", _FEDORA_STUB),),
         ),
         BootFault("fedora.entries-missing", "menu has no entries", (_FEDORA_ENTRY,)),

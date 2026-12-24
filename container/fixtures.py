@@ -52,8 +52,12 @@ def mounted(device, *options):
         run("umount", str(folder))
 
 
-def fill(folder):
+def fill_marker(folder):
     (folder / MARKER).write_text("untouched\n")
+
+
+def fill(folder):
+    fill_marker(folder)
     (folder / "etc").mkdir(exist_ok=True)
     (folder / "etc/hostname").write_text("private-hostname\n")
     os.sync()
@@ -101,6 +105,29 @@ def ntfs():
         with mounted(device, "-t", "ntfs3") as folder:
             fill(folder)
             (folder / "hiberfil.sys").write_bytes(b"HIBR" + bytes(4092))
+
+
+def windows():
+    """The files that matter for starting Windows, some damaged. There is no Windows in it."""
+    image = blank("windows", 200)
+    data = "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7"
+    layout = f"label: gpt\nstart=1MiB, size=60MiB, type={ESP}\nstart=61MiB, type={data}\n"
+    run("sfdisk", str(image), stdin=layout)
+    with loop(image, MIB, 60 * MIB) as esp:
+        run("mkfs.vfat", esp)
+        with mounted(esp) as folder:
+            fill_marker(folder)
+            (folder / "EFI/Microsoft/Boot").mkdir(parents=True)
+            (folder / "EFI/Microsoft/Boot/bootmgfw.efi").write_bytes(b"MZ" + bytes(4096))
+            (folder / "EFI/Microsoft/Boot/BCD").write_bytes(b"regf" + bytes(100))
+    with loop(image, 61 * MIB, 138 * MIB) as device:
+        run("mkfs.ntfs", "--quick", "--force", "--label", "Windows", device)
+        with mounted(device, "-t", "ntfs3") as folder:
+            fill_marker(folder)
+            (folder / "Windows/System32/config").mkdir(parents=True)
+            for name in ("winload.exe", "ntoskrnl.exe"):
+                (folder / "Windows/System32" / name).write_bytes(b"MZ" + bytes(4096))
+            (folder / "Windows/System32/config/SYSTEM").write_bytes(bytes(8192))
 
 
 def luks_on_lvm():
@@ -164,6 +191,7 @@ def main():
     simple("xfs", ["mkfs.xfs", "-q", "-f", "-L", "XFSDISK"])
     simple("btrfs", ["mkfs.btrfs", "-q", "-L", "BTRFSDISK"])
     ntfs()
+    windows()
     luks_on_lvm()
     raid1()
     partitioned_ext4("repair", "REPAIR")

@@ -33,11 +33,25 @@ The privileged code uses only the Python standard library. A test fails if it im
 who already controls the hardware or firmware, and a `chroot` repair that runs a program from a
 compromised system. The review screen warns about the last one.
 
+## How a fault is found
+
+1. `systems/` finds every installed system, and puts its subvolumes, `/boot` and EFI partition together.
+2. `diagnostics/` checks each one: firmware entries, loaders, menus, kernels, initramfs contents,
+   settings, packages and the last start.
+3. `playbooks/` explains each finding, and is searched with what the person sees on the screen.
+4. If nothing fits, the report gives what is still useful: the last start, the last package changes, and
+   the stages of a startup to work through.
+5. `repair/safeguards.py` refuses commands that do not fit the system that was found.
+
 ## Where to add things
 
 | To add | Change |
 | --- | --- |
 | A check in the report | One function in `diagnostics/collectors.py`, listed in `COLLECTORS` |
+| A check of installed Linux systems | One function in `diagnostics/linux.py`, called in `check_linux` |
+| A known problem | One entry in a TOML file in `playbooks/`, then `python scripts/list_problems.py` |
+| A rule that refuses a harmful repair | One check in `repair/safeguards.py` |
+| A distribution or boot loader in the tests | `container/boot_fixtures.py` and `vm/boot_faults.py` |
 | Something an agent can read | One entry in `READ_OPERATIONS` in `broker/readers.py` |
 | A filesystem | One line in `FILESYSTEMS` in `disks/mounts.py`, and a test disk in `container/fixtures.py` |
 | An agent | One `AgentSpec` in `agents/registry.py`, its package and its policy file |

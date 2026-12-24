@@ -133,3 +133,29 @@ def test_the_catalogue():
 )
 def test_messages_on_the_screen(seen, expected):
     assert expected in [book.id for book in search(seen)][:4]
+
+
+def test_the_list_of_problems_is_up_to_date():
+    import runpy
+
+    script = runpy.run_path("scripts/list_problems.py")
+    assert script["TARGET"].read_text() == script["render"]()
+
+
+def test_missing_documentation_is_not_damage():
+    from rescuekit.diagnostics.packages import _WATCHED
+
+    assert _WATCHED.match("usr/lib/systemd/systemd")
+    assert not _WATCHED.match("usr/lib/tmpfiles.d/README")
+    assert not _WATCHED.match("usr/share/man/man1/ls.1")
+
+
+def test_programs_are_found_where_the_broken_system_keeps_them(tmp_path):
+    from rescuekit.core.errors import RescueError
+    from rescuekit.repair.sandbox import program_inside
+
+    (tmp_path / "usr/sbin").mkdir(parents=True)
+    (tmp_path / "usr/sbin/update-initramfs").touch()
+    assert program_inside(tmp_path, "update-initramfs") == "/usr/sbin/update-initramfs"
+    with pytest.raises(RescueError, match="not installed on the broken system"):
+        program_inside(tmp_path, "dracut")

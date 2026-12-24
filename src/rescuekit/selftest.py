@@ -143,6 +143,10 @@ def check_diagnosis(scenario: dict[str, Any]) -> str:
         except RescueError as error:
             problems.append(f"{device.path} ({device.fstype}): {error}")
     _expect(not problems, "; ".join(problems))
+    titles = " | ".join(item.title for item in collect_report().findings)
+    unmount(TARGET_ROOT)  # the report can select a system by itself
+    for text in scenario.get("reported", []):
+        _expect(text in titles, f"'{text}' was not reported, only: {titles}")
     expected = sorted(scenario["filesystems"])
     _expect(sorted(found) == expected, f"found {sorted(found)}, expected {expected}: {log}")
     return ", ".join(sorted(found))

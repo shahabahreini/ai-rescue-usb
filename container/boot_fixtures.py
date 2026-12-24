@@ -170,7 +170,7 @@ FAULTS = {
     "entries-missing": lambda _disk, _uuid: remove("boot/loader/entries/*.conf"),
     "entry-root": lambda _disk, uuid: replace_all(ROOT, "boot/loader/entries/*.conf", uuid, WRONG),
     "entry-break": lambda _disk, _uuid: replace_all(
-        ROOT, "boot/loader/entries/*.conf", " console=", " rd.break console="
+        ROOT, "boot/loader/entries/*.conf", " console=", " systemd.unit=emergency.target console="
     ),
     "entry-path": lambda _disk, _uuid: replace_all(
         ROOT, "boot/loader/entries/*.conf", "/vmlinuz-linux", "/vmlinuz-gone"

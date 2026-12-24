@@ -14,7 +14,10 @@
 Move with the arrow keys and Enter, or press the number of a page. F1 goes back to the menu. The bar
 at the top always shows whether the disks are locked.
 
-**1 Diagnose.** Press R. The most serious finding comes first. This changes nothing.
+**1 Diagnose.** Press R. It looks at every installed system on every disk, and changes nothing. The most
+serious finding comes first, with what to do about it. **Press S and type what the screen shows when
+the PC fails**: the tool then lists the known problems that fit. With one installed system, that one is
+selected for you.
 
 **2 Disks.** Press Enter on the partition with the broken system, so its files and logs can be read.
 Press U for an encrypted one (LUKS or BitLocker), and V to find LVM volumes and RAID arrays.
@@ -28,7 +31,8 @@ Inside, F1 is the assistant, F2 the repairs and F10 closes it.
 **5 Repairs.** Everything an assistant wants to change waits here. Read the command and the disk, not
 only the reason: the reason is the assistant's own text. Type the disk ID to run it
 (for a command that can erase data, `ERASE` and the disk ID), or press Ctrl+R to
-reject it. All disks are locked again afterwards.
+reject it. All disks are locked again afterwards, and the system is checked once more. "No known problem
+is left" is a good sign, but only a restart proves that the PC starts.
 
 **6 Saved keys.** Only in images built with this option. An encrypted partition on the stick for API
 keys and backups. **Without it, backups are only in RAM and are gone when you switch off.**
@@ -60,6 +64,18 @@ in `/run/rescue/backups/`.
 | `sda.first-1MiB.img` | Boot sector and start of the disk | `dd`, after checking the target twice |
 | `sda3.luks-header.img` | LUKS header | `cryptsetup luksHeaderRestore` |
 | `sda1.img.gz` | EFI partition | `gzip -dc sda1.img.gz > /dev/sda1` |
+| `etc.tar.gz`, `boot.tar.gz` | Settings and boot files of the system | `tar`, into the mounted system |
+| `firmware-entries.txt` | The firmware's boot entries | `efibootmgr`, by hand |
 | `original-file` | The file that was replaced | Copy it back |
 
-**These backups do not contain your files.** They undo damage to disk structures only.
+If a folder has `boot.unchanged-since.txt` instead, that file names the earlier folder with the same files.
+
+**These backups do not contain your files.** They cover disk structures, settings and boot files only.
+
+## Windows, macOS, FreeBSD and ChromeOS
+
+The stick recognises them and checks what it can, such as the Windows boot files, boot configuration and
+registry. It does not repair them, apart from a lost firmware entry: their own recovery does that
+better. The finding gives you the steps.
+
+[Startup problems](startup-problems.md) lists everything the tool knows.

@@ -141,3 +141,16 @@ async def test_assistants_are_off_without_disk_protection(menu, run_dir):
         await pilot.press("4")
         await settle(pilot)
         assert menu.query_one("#agents", OptionList).option_count == 0
+
+
+async def test_describing_the_screen_finds_known_problems(menu):
+    async with menu.run_test(size=(80, 25)) as pilot:
+        await settle(pilot)
+        await pilot.press("s")
+        await pilot.pause()
+        menu.screen.query_one(Input).value = "grub rescue> unknown filesystem"
+        await pilot.press("enter")
+        await settle(pilot)
+        findings = menu.query_one("#findings", OptionList)
+        titles = [str(option.prompt) for option in findings.options]
+        assert any("GRUB stops at 'grub rescue>'" in title for title in titles)

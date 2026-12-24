@@ -37,7 +37,13 @@ _DISK_TIMEOUT = 1800
 _OFFLINE_MEMORY = 8192  # MiB: the system, the model and its context
 _VERIFY_MEMORY = 4096
 _STICK_SPACE = 512 * 1024 * 1024
-_FILESYSTEMS = ["btrfs", "ext4", "ext4", "ext4", "ntfs", "vfat", "xfs"]
+_FILESYSTEMS = ["vfat", "ntfs", *["btrfs", "ext4", "ext4", "ext4", "ntfs", "vfat", "xfs"]]
+# What must be said about the test disk that looks like a broken Windows.
+_REPORTED = [
+    "winload.efi of Windows",
+    "registry file SYSTEM",
+    "Windows boot configuration on",
+]
 
 
 def repair_scenario() -> dict[str, Any]:
@@ -86,7 +92,7 @@ def test_boot(iso: Path, firmware: str, folder: Path) -> list[str]:
 def test_diagnosis(iso: Path, disks: dict[str, Path], folder: Path) -> list[str]:
     chosen = {name: disks[name] for name in UNCHANGED_DISKS}
     before = {name: disk_checksum(path) for name, path in chosen.items()}
-    scenario = {"passphrase": PASSPHRASE, "filesystems": _FILESYSTEMS}
+    scenario = {"passphrase": PASSPHRASE, "filesystems": _FILESYSTEMS, "reported": _REPORTED}
     argv = vm_argv(iso, "uefi", chosen.values(), scenario, variables=folder / "diagnosis.vars")
     outcome = start_vm(argv, folder / "diagnosis.log", _DISK_TIMEOUT).outcome
     changed = [name for name, path in chosen.items() if disk_checksum(path) != before[name]]

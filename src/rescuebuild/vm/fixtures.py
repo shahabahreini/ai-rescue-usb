@@ -12,7 +12,7 @@ from rescuebuild.project import project_root
 from rescuebuild.vm.tools import run_tools
 
 PASSPHRASE = "rescue-test"  # noqa: S105 - protects only a generated test disk
-UNCHANGED_DISKS = ("ext4", "xfs", "btrfs", "ntfs", "luks-lvm", "raid-a", "raid-b")
+UNCHANGED_DISKS = ("ext4", "xfs", "btrfs", "ntfs", "luks-lvm", "raid-a", "raid-b", "windows")
 REPAIR_DISK = "repair"
 
 

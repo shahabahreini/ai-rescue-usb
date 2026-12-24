@@ -14,7 +14,9 @@ from rescuekit.core.models import Finding, warning
 from rescuekit.systems.files import inside, read_text
 
 # Only what a system needs to start. People delete manuals and translations on purpose.
-_WATCHED = re.compile(r"^(usr/)?(bin|sbin|lib|lib64)/(?!python|locale|debug|firmware|games)")
+_WATCHED = re.compile(
+    r"^(usr/)?(bin|sbin|lib|lib64)/(?!python|locale|debug|firmware|games)(?!.*README)"
+)
 _EMPTY_MD5 = "d41d8cd98f00b204e9800998ecf8427e"
 _EMPTY_APK = "Q12jmj7l5rSw0yVb/vlWAYkK/YBwk="
 _SHOWN = 8
@@ -79,7 +81,7 @@ def _rpm(root: Path) -> Iterator[Expected]:
     argv = ["rpm", "--root", str(root), "--query", "--all", "--queryformat", form]
     for line in run_command(argv, timeout=180).stdout.splitlines():
         fields = line.split("\t")
-        if len(fields) == 5 and fields[1].startswith("-") and "g" not in fields[3]:  # noqa: PLR2004
+        if len(fields) == 5 and fields[1].startswith("-") and not set("gd") & set(fields[3]):  # noqa: PLR2004
             yield fields[0], fields[4].lstrip("/"), fields[2] != "0"
 
 
