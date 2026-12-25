@@ -125,3 +125,12 @@ def test_only_proven_repairs_are_called_tested():
     proven = {f.playbook for modes in FAULTS.values() for fs in modes.values() for f in fs}
     tested = {b.id for b in all_playbooks().values() if b.support is Support.TESTED}
     assert tested == proven - {""}
+
+
+@pytest.mark.parametrize(("keep", "expected"), [(False, "snapshot=on"), (True, "snapshot=off")])
+def test_a_test_never_changes_the_finished_image(monkeypatch, tmp_path, keep, expected):
+    from rescuebuild.vm import qemu
+
+    monkeypatch.setattr(qemu, "_qemu", lambda: "qemu")
+    argv = qemu.vm_argv(tmp_path / "x.iso", "bios", [], None, as_stick=True, keep_writes=keep)
+    assert expected in " ".join(argv)

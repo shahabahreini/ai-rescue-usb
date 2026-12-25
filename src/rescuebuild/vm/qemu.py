@@ -93,6 +93,7 @@ def vm_argv(
     network: bool = True,
     memory: int = 3072,
     display: str = "none",
+    keep_writes: bool = False,
 ) -> list[str]:
     accel = accelerator()
     argv = [_qemu(), "-machine", "q35", "-accel", accel, "-m", str(memory), "-smp", "4"]
@@ -103,7 +104,10 @@ def vm_argv(
             store = create_variable_store(find_firmware(), variables)
             argv += ["-drive", f"if=pflash,format=raw,file={store}"]
     if as_stick:
-        argv += ["-drive", f"if=none,id=stick,format=raw,file={iso}", "-device", "qemu-xhci"]
+        # The boot loader saves a random seed on the stick, which would change a finished image.
+        keep = "off" if keep_writes else "on"
+        drive = f"if=none,id=stick,format=raw,snapshot={keep},file={iso}"
+        argv += ["-drive", drive, "-device", "qemu-xhci"]
         argv += ["-device", "usb-storage,drive=stick,removable=on,bootindex=0"]
     else:
         argv += ["-drive", f"if=none,id=cd,media=cdrom,readonly=on,format=raw,file={iso}"]

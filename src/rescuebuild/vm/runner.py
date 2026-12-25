@@ -124,7 +124,13 @@ def test_stick(iso: Path, folder: Path) -> list[str]:
         scenario = {"passphrase": PASSPHRASE, "storage": step, "filesystems": []}
         name = f"stick-{step}-{firmware}"
         argv = vm_argv(
-            stick, firmware, [], scenario, as_stick=True, variables=folder / "stick.vars"
+            stick,
+            firmware,
+            [],
+            scenario,
+            as_stick=True,
+            keep_writes=True,
+            variables=folder / "stick.vars",
         )
         if problems := _problems(start_vm(argv, folder / f"{name}.log", _BOOT_TIMEOUT).outcome):
             return [f"{name}: {problem}" for problem in problems]
