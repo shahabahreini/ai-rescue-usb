@@ -142,7 +142,7 @@ def wrong_modules(_disk, _uuid):
     shutil.rmtree(folder, ignore_errors=True)
     (folder / "lib/modules/5.0.0-old/kernel").mkdir(parents=True)
     (folder / "lib/modules/5.0.0-old/kernel/ext4.ko").write_bytes(b"x")
-    run("sh", "-c", f"cd {folder} && find . | cpio -o -H newc | gzip > {image}")
+    run("bsdtar", "--format=newc", "-czf", str(image), "-C", str(folder), ".")
 
 
 # Each fault gets the disk and the UUID of its root filesystem. The system is mounted.

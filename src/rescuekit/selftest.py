@@ -110,7 +110,13 @@ def check_network(scenario: dict[str, Any]) -> str:
         if found:
             return found[3]
         time.sleep(2)
-    raise RescueError("no IPv4 address")
+    commands = (
+        ["nmcli", "-f", "GENERAL.DEVICE,GENERAL.STATE,GENERAL.REASON", "device", "show"],
+        ["ip", "-brief", "link"],
+        ["journalctl", "-b", "-u", "NetworkManager", "-n", "25", "--no-pager", "-o", "cat"],
+    )
+    state = "\n".join(run_command(argv).stdout for argv in commands)
+    raise RescueError(f"no IPv4 address\n{state}")
 
 
 def check_diagnosis(scenario: dict[str, Any]) -> str:
