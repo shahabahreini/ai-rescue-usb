@@ -34,13 +34,14 @@ from rescuebuild.vm.fixtures import (
     create_test_disks,
     disk_checksum,
 )
-from rescuebuild.vm.qemu import start_vm, vm_argv
+from rescuebuild.vm.qemu import DEFAULT_MEMORY, start_vm, vm_argv
 
 _BOOT_TIMEOUT = 900
 _DISK_TIMEOUT = 1800
 _OFFLINE_MEMORY = 8192  # MiB: the system, the model and its context
 _VERIFY_MEMORY = 4096
 _STICK_SPACE = 512 * 1024 * 1024
+_COPY_MEMORY = 5120  # MiB: enough for Archiso to copy itself to RAM and let go of the stick
 _FILESYSTEMS = ["vfat", "ntfs", *["btrfs", "ext4", "ext4", "ext4", "ntfs", "vfat", "xfs"]]
 # What must be said about the test disk that looks like a broken Windows.
 _REPORTED = [
@@ -119,14 +120,29 @@ def test_repair(iso: Path, disks: dict[str, Path], folder: Path) -> list[str]:
 
 
 def test_stick(iso: Path, folder: Path) -> list[str]:
-    """Create the encrypted partition on a stick, then open it after a restart in each mode."""
+    """Create the encrypted partition on a stick, then open it after a restart in each mode.
+
+    `whole` means that the stick is mounted as a whole, which happens by chance otherwise.
+    """
     stick = folder / "stick.img"
-    shutil.copyfile(iso, stick)
-    with stick.open("r+b") as file:
-        file.truncate(iso.stat().st_size + _STICK_SPACE)
-    for firmware, step in (("uefi", "create"), ("bios", "unlock"), ("uefi", "unlock")):
-        scenario = {"passphrase": PASSPHRASE, "storage": step, "filesystems": []}
-        name = f"stick-{step}-{firmware}"
+    runs = (
+        ("uefi", "create", True),
+        ("uefi", "create", False),
+        ("bios", "unlock", False),
+        ("uefi", "unlock", True),
+    )
+    for firmware, step, whole in runs:
+        if step == "create":
+            shutil.copyfile(iso, stick)
+            with stick.open("r+b") as file:
+                file.truncate(iso.stat().st_size + _STICK_SPACE)
+        scenario = {
+            "passphrase": PASSPHRASE,
+            "storage": step,
+            "whole_stick": whole,
+            "filesystems": [],
+        }
+        name = f"stick-{step}-{firmware}{'-whole' if whole else ''}"
         argv = vm_argv(
             stick,
             firmware,
@@ -134,6 +150,7 @@ def test_stick(iso: Path, folder: Path) -> list[str]:
             scenario,
             as_stick=True,
             keep_writes=True,
+            memory=_COPY_MEMORY if whole else DEFAULT_MEMORY,
             variables=folder / "stick.vars",
         )
         if problems := _problems(start_vm(argv, folder / f"{name}.log", _BOOT_TIMEOUT).outcome):

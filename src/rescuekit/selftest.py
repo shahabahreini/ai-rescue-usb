@@ -32,10 +32,22 @@ from rescuekit.core.command import run_command
 from rescuekit.core.errors import RefusedError, RescueError
 from rescuekit.core.manifest import load_manifest
 from rescuekit.core.models import ProposalStatus
-from rescuekit.core.paths import AGENT_HOME, AGENT_USER, AGENT_WORKSPACE, DATA_ROOT, TARGET_ROOT
+from rescuekit.core.paths import (
+    AGENT_HOME,
+    AGENT_USER,
+    AGENT_WORKSPACE,
+    DATA_ROOT,
+    ISO_ROOT,
+    TARGET_ROOT,
+)
 from rescuekit.diagnostics.collectors import is_uefi
 from rescuekit.diagnostics.report import collect_report, write_report
-from rescuekit.disks.devices import list_block_devices, lockdown_error, unlocked_devices
+from rescuekit.disks.devices import (
+    find_boot_device,
+    list_block_devices,
+    lockdown_error,
+    unlocked_devices,
+)
 from rescuekit.disks.mounts import FILESYSTEMS, mount_read_only, unmount
 from rescuekit.disks.storage import create_storage, lock_storage, unlock_storage
 from rescuekit.disks.unlock import activate_volumes, is_encrypted, open_encrypted
@@ -202,12 +214,23 @@ def check_boot_repair(scenario: dict[str, Any]) -> str:
     )
 
 
+def _mount_whole_stick() -> None:
+    """What Archiso does on some starts with little memory. Here it copied itself to RAM."""
+    boot = find_boot_device()
+    if boot is None:
+        raise RescueError("the stick was not found")
+    argv = ["mount", "--mkdir", "-r", "-t", "iso9660", boot.path, str(ISO_ROOT)]
+    run_command(argv, check=True)
+
+
 def check_storage(scenario: dict[str, Any]) -> str:
     """Create the encrypted partition on the stick, or open it again on a later boot."""
     step = scenario.get("storage")
     if not step:
         return "skipped"
     codex, opencode = get_agent("codex"), get_agent("opencode")
+    if scenario.get("whole_stick"):
+        _mount_whole_stick()
     if step == "create":
         create_storage(scenario["passphrase"])
         save_credential(codex, "test-key")

@@ -2,8 +2,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Additional terms (credit and origin): see NOTICE
 
+import json
+
 import pytest
 
+from conftest import lsblk_json
 from rescuekit.core.errors import RescueError
 from rescuekit.core.models import DiskIdentity
 from rescuekit.disks import devices
@@ -113,3 +116,14 @@ def test_a_plain_partition_needs_no_mapping(commands):
     with allow_writes([get_device("/dev/sda2")]):
         pass
     assert not commands.ran("dmsetup")
+
+
+def test_what_the_live_system_opened_is_not_a_disk_of_the_pc(commands):
+    tree = json.loads(lsblk_json())
+    loop = next(node for node in tree["blockdevices"] if node["name"] == "loop0")
+    inner = {"path": "/dev/mapper/rescue-data", "name": "rescue-data", "type": "crypt"}
+    loop["children"] = [{**loop, **inner}]
+    commands.on("lsblk", output=json.dumps(tree))
+    names = {device.name for device in list_block_devices()}
+    assert "sda" in names
+    assert not names & {"loop0", "rescue-data"}

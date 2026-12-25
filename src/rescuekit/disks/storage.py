@@ -5,6 +5,8 @@
 """The encrypted partition on the rescue stick for saved keys and backups."""
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from rescuekit.core.command import run_command
 from rescuekit.core.errors import RescueError
@@ -17,7 +19,6 @@ from rescuekit.disks.devices import (
     set_read_only,
 )
 from rescuekit.disks.mounts import is_mounted
-from rescuekit.disks.unlock import cryptsetup_open
 
 DATA_LABEL = "RESCUE-DATA"
 _MAPPER = "rescue-data"
@@ -76,8 +77,9 @@ def create_storage(passphrase: str) -> None:
         device = created[0]
         set_read_only(device.path, False)
         luks = ["cryptsetup", "luksFormat", "--batch-mode", "--type", "luks2", "--key-file=-"]
-        luks += ["--label", DATA_LABEL, "--pbkdf-memory", "262144", device.path]
-        run_command(luks, stdin=passphrase, timeout=300, check=True)
+        luks += ["--label", DATA_LABEL, "--pbkdf-memory", "262144"]
+        with _loop_device(device) as path:
+            run_command([*luks, path], stdin=passphrase, timeout=300, check=True)
         _open(device, passphrase)
         run_command(["mkfs.ext4", "-q", "-L", "rescue-data", f"/dev/mapper/{_MAPPER}"], check=True)
     except BaseException:
@@ -87,8 +89,31 @@ def create_storage(passphrase: str) -> None:
     _mount()
 
 
+@contextmanager
+def _loop_device(device: BlockDevice) -> Iterator[str]:
+    """Another way to a partition of the stick, for programs that want it for themselves alone.
+
+    With little memory the stick stays mounted. The whole stick and its first partition have the
+    same filesystem ID, so Archiso mounts one or the other, and nothing can claim a partition of
+    a stick that is mounted as a whole.
+    """
+    loop = run_command(["losetup", "--find", "--show", device.path], check=True).stdout.strip()
+    try:
+        yield loop
+    finally:
+        # A loop device that is in use goes away by itself when its last user closes it.
+        run_command(["losetup", "--detach", loop])
+        run_command(["udevadm", "settle", "--timeout=20"])
+
+
 def _open(device: BlockDevice, passphrase: str) -> None:
-    cryptsetup_open(["cryptsetup", "open", "--key-file=-", device.path, _MAPPER], passphrase)
+    with _loop_device(device) as path:
+        run_command(
+            ["cryptsetup", "open", "--key-file=-", path, _MAPPER],
+            stdin=passphrase,
+            timeout=180,
+            check=True,
+        )
 
 
 def _mount() -> None:

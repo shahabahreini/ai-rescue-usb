@@ -70,12 +70,17 @@ def parse_lsblk(output: str) -> list[BlockDevice]:
 
 
 def list_block_devices() -> list[BlockDevice]:
-    """All disks and what is on them, without loop, optical and RAM devices."""
+    """All disks and what is on them, without loop, optical and RAM devices.
+
+    What lies on a loop device belongs to the live system, such as the open encrypted partition.
+    """
     result = run_command(["lsblk", "--json", "--bytes", "--output", _COLUMNS], check=True)
     return [
         device
         for device in parse_lsblk(result.stdout)
-        if device.kind not in _IGNORED_KINDS and not device.name.startswith(_IGNORED_PREFIXES)
+        if device.kind not in _IGNORED_KINDS
+        and not device.name.startswith(_IGNORED_PREFIXES)
+        and not (device.parents and all(p.startswith("/dev/loop") for p in device.parents))
     ]
 
 

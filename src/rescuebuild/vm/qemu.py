@@ -86,6 +86,9 @@ def _qemu() -> str:
     return qemu
 
 
+DEFAULT_MEMORY = 3072  # MiB: too little for Archiso to copy itself to RAM
+
+
 def vm_argv(
     iso: Path,
     firmware: str,
@@ -95,7 +98,7 @@ def vm_argv(
     variables: Path | None = None,
     as_stick: bool = False,
     network: bool = True,
-    memory: int = 3072,
+    memory: int = DEFAULT_MEMORY,
     display: str = "none",
     keep_writes: bool = False,
 ) -> list[str]:
