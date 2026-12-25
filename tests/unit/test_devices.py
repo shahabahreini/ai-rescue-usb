@@ -91,3 +91,21 @@ def test_a_damaged_lock_state_counts_as_unprotected(run_dir):
     assert lockdown_error()
     devices.LOCK_STATE_FILE.write_text('{"locked": "yes", "error": ""}')
     assert lockdown_error()
+
+
+def test_an_encrypted_volume_is_mapped_writable_without_showing_its_key(commands):
+    vault = "/dev/mapper/rescue-sda3"
+    commands.on("dmsetup", "table", output="0 100 crypt aes-xts SECRETKEY 0 8:3 0")
+    with allow_writes([get_device(vault)]):
+        assert commands.locked[vault] is False
+    assert commands.ran("dmsetup", "resume", vault)
+    reload = commands.calls.index(("dmsetup", "reload", vault))
+    assert "SECRETKEY" in commands.stdin[reload]
+    assert not any("SECRETKEY" in part for call in commands.calls for part in call)
+    assert commands.locked[vault] is True
+
+
+def test_a_plain_partition_needs_no_mapping(commands):
+    with allow_writes([get_device("/dev/sda2")]):
+        pass
+    assert not commands.ran("dmsetup")

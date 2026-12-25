@@ -176,3 +176,8 @@ def test_no_service_waits_for_a_network_at_startup(build):
     units = build(load_preset("offline")) / "airootfs/etc/systemd/system"
     for name in ("systemd-time-wait-sync.service", "systemd-networkd-wait-online.service"):
         assert (units / name).readlink() == Path("/dev/null")
+
+
+def test_services_that_cannot_work_here_are_masked():
+    unit = ROOT / "profile/airootfs/etc/systemd/system/systemd-loop@.service"
+    assert unit.readlink() == Path("/dev/null")

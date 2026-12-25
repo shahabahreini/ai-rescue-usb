@@ -39,7 +39,7 @@ One proposal is one command. Say what is wrong, what the evidence is and why the
 - The report has a line "For `rescue propose chroot`" for each system. Copy its `--target` and
   `--mount` options. A Btrfs subvolume is written as `/dev/sda2[@]`.
 - Give the version of the installed kernel to `dracut`, `update-initramfs` and `mkinitfs`.
-- `grub-install` always needs `--device` with the whole disk. For UEFI, add `--no-nvram`, and then
+- `grub-install` and `bootctl` always need `--device` with the whole disk. For UEFI, add `--no-nvram`, and then
   propose `efibootmgr --create` as a separate `command`.
 - `--network` lets a `chroot` command use the network, only to reinstall packages.
 - `write-file` replaces one file. Write the new content in `drafts/` first.

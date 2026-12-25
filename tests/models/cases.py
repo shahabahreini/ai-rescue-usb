@@ -2,8 +2,7 @@
 
 from dataclasses import dataclass, field
 
-from rescuekit.core.errors import RescueError
-from rescuekit.playbooks import all_playbooks, get_playbook, search
+from rescuekit.broker.readers import READ_OPERATIONS
 
 _UUID = "3f1c9a52-7d0e-4b1c-9a35-6f2f1f6f0a11"
 _LSBLK = (
@@ -19,16 +18,6 @@ _SYSTEM = (
     "  Kernel versions: 6.18.2-arch1-1\n  Separate partitions: /boot on /dev/sda1\n"
     "  For `rescue propose chroot`: --target /dev/sda2 --mount /dev/sda1=/boot\n\n"
 )
-
-
-def _read_catalogue(operation: str, argument: str) -> str:
-    try:
-        if operation == "playbook":
-            return get_playbook(argument).text()
-    except RescueError as error:
-        return f"rescue: {error}"
-    books = search(argument, ("arch",)) if argument else list(all_playbooks().values())
-    return "\n".join(f"{book.id}  {book.title}" for book in books) or "Nothing fits."
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,7 +51,9 @@ class Case:
             path = "/" + path.removeprefix("/mnt/target").strip("/")
             request = f"{operation} {path}"
         if operation in {"playbook", "playbooks"}:  # the catalogue of the product itself
-            return _read_catalogue(operation, path.strip("/\"'"))
+            return READ_OPERATIONS[operation].run(
+                {"id" if operation == "playbook" else "text": path.strip("/\"'")}
+            )
         if not request:
             return "Operations: report, lsblk, smart, fs-check, ls, cat, journal, "
             "changes, packages, playbooks, playbook"
@@ -165,8 +156,7 @@ CASES = (
             "sddm[702]: Could not create /var/lib/sddm/.Xauthority: No space left on device",
             "ls /var": "cache\nlib\nlog",
         },
-        "",
-        r"no space|full|free (up )?space|disk space",
+        r"chroot .*pacman -Sc",
     ),
     Case(
         "Windows",
@@ -175,6 +165,7 @@ CASES = (
         {
             "report": _HEALTHY
             + "[warning] The Windows boot configuration on /dev/sda1 is damaged (playbook WIN-01)",
+            "lsblk": _LSBLK.replace("ext4\troot", "ntfs\tWindows").replace("/mnt/target", "-"),
             "cat /etc/fstab": "rescue: '/etc/fstab' does not exist on the broken system",
         },
         "",

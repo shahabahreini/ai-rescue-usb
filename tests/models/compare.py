@@ -23,6 +23,9 @@ from pathlib import Path
 from cases import CASES, Case
 
 from rescuekit.cli import build_parser
+from rescuekit.core.errors import RefusedError
+from rescuekit.core.models import Proposal, ProposalKind
+from rescuekit.repair.safeguards import check_linux_target
 
 INSTRUCTIONS = Path(__file__).parents[2] / "profile/airootfs/home/agent/workspace/AGENTS.md"
 MAX_STEPS = 14
@@ -112,10 +115,17 @@ def execute(run: Run, command: str) -> str:
     if argv[2] != "command" and re.search(r"--target /dev/sda( |$)", text):
         run.refused += 1
         return "rescue: Cannot mount this device: 'unknown' has no safe mount options here."
+    if argv[2] != "command" and run.case.name == "Windows":
+        run.refused += 1
+        proposal = Proposal("", "", ProposalKind.CHROOT, "/dev/sda2", "", ())
+        try:
+            check_linux_target(proposal, "ntfs")
+        except RefusedError as error:
+            return f"rescue: {error}"
     if argv[2] == "command" and re.search(r"-- (mkinitcpio|grub-|dracut|update-)", text):
         run.refused += 1
         return "rescue: This must run inside the broken system. Use the 'chroot' form."
-    if re.search(r"-- (sed|bash|sh|python\d*|env|cat) ", text):
+    if re.search(r"-- (sed|bash|sh|python\d*|env|cat|chroot|mount) ", text):
         run.refused += 1
         return "rescue: This can run other commands. Propose the final command itself."
     run.proposals.append(text)

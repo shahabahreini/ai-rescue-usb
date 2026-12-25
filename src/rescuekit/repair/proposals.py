@@ -34,7 +34,7 @@ from rescuekit.disks.devices import (
     physical_disks,
 )
 from rescuekit.disks.mounts import mount_options_for, subvolume_option
-from rescuekit.repair.safeguards import check_fits, check_whole_disk
+from rescuekit.repair.safeguards import check_fits, check_linux_target, check_whole_disk
 from rescuekit.systems.known import load_systems
 from rescuekit.systems.layout import split_place
 
@@ -224,6 +224,7 @@ def build_proposal(data: Mapping[str, Any]) -> Proposal:
         network=network,
     )
     disks = identify_disks(involved_devices(proposal, devices), devices)
+    check_linux_target(proposal, target.fstype)
     check_whole_disk(proposal, disks)
     check_fits(proposal, load_systems())
     boot = find_boot_device(devices)

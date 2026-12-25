@@ -183,6 +183,14 @@ def _packages(_args: Mapping[str, str]) -> str:
     return describe_damage(_selected_root())
 
 
+def _playbook(args: Mapping[str, str]) -> str:
+    """One playbook by its ID. Assistants also try words here, so those are searched."""
+    name = args["id"]
+    if name.strip().upper() in all_playbooks():
+        return get_playbook(name).text()
+    return f"'{name}' is not an ID. These fit the words:\n{_playbooks({'text': name})}"
+
+
 def _playbooks(args: Mapping[str, str]) -> str:
     text = args.get("text", "")
     books = search(text) if text else list(all_playbooks().values())
@@ -220,9 +228,7 @@ READ_OPERATIONS: dict[str, ReadOperation] = {
     "playbooks": ReadOperation(
         "Known problems. Add a message or words to search", _playbooks, (), ("text",)
     ),
-    "playbook": ReadOperation(
-        "How to handle one known problem", lambda args: get_playbook(args["id"]).text(), ("id",)
-    ),
+    "playbook": ReadOperation("How to handle one known problem", _playbook, ("id",)),
     "changes": ReadOperation("The last package changes of the broken system", _changes),
     "packages": ReadOperation("System files that are missing or empty", _packages),
     "ls": ReadOperation(

@@ -13,6 +13,7 @@ from rescuekit.systems.known import KnownSystem
 from rescuekit.systems.layout import place
 
 GRUB_INSTALLERS = {"grub-install", "grub2-install"}
+_NEED_WHOLE_DISK = GRUB_INSTALLERS | {"bootctl"}
 _MENU_WRITERS = {"grub-mkconfig", "grub2-mkconfig", "update-grub"}
 _IMAGE_BUILDERS = {"mkinitcpio", "dracut", "update-initramfs", "mkinitramfs", "mkinitfs"}
 _BOOT_TOOLS = GRUB_INSTALLERS | _MENU_WRITERS | _IMAGE_BUILDERS | {
@@ -20,6 +21,7 @@ _BOOT_TOOLS = GRUB_INSTALLERS | _MENU_WRITERS | _IMAGE_BUILDERS | {
     "zypper", "apk", "emerge",
 }  # fmt: skip
 _SIGNED = {"fedora"}
+_NEVER_LINUX = {"ntfs", "vfat", "exfat", "refs", "apfs", "hfsplus", "iso9660", "udf"}
 _IMAGE_BASED = {"nixos": "NIX-03", "ostree": "OST-01"}
 _BOOT_PATHS = ("/boot", "/efi", "/esp", "/usr", "/var", "/nix")
 
@@ -63,9 +65,19 @@ def _require_mounts(proposal: Proposal, system: KnownSystem) -> None:
         )
 
 
+def check_linux_target(proposal: Proposal, fstype: str) -> None:
+    """Linux cannot run in these filesystems, and nothing on the stick can repair Windows."""
+    if proposal.kind is ProposalKind.CHROOT and fstype.lower() in _NEVER_LINUX:
+        raise RefusedError(
+            f"There is no Linux system on {proposal.target} ({fstype}). For an EFI partition, name "
+            "the system's own partition as the target. Windows and macOS are repaired with their "
+            "own recovery: explain those steps to the operator instead of proposing a command."
+        )
+
+
 def check_whole_disk(proposal: Proposal, disks: tuple[DiskIdentity, ...]) -> None:
-    """Without the whole disk, grub-install reports success but writes a GRUB that cannot start."""
-    if not proposal.argv or PurePosixPath(proposal.argv[0]).name not in GRUB_INSTALLERS:
+    """Without the whole disk, grub-install writes a GRUB that cannot start, and bootctl stops."""
+    if not proposal.argv or PurePosixPath(proposal.argv[0]).name not in _NEED_WHOLE_DISK:
         return
     missing = [disk.path for disk in disks if disk.path not in proposal.devices]
     if missing:

@@ -171,7 +171,13 @@ _SYSTEMS: dict[str, tuple[BootFault, ...]] = {
         BootFault(
             "sdboot.loader-missing",
             "has no boot loader",
-            (_inside("bootctl", "--path=/boot", "--no-variables", "install", efi="/boot"),),
+            (
+                _inside(
+                    *("bootctl", "--path=/boot", "--no-variables", "install"),
+                    efi="/boot",
+                    devices=["{DISK}"],
+                ),
+            ),
         ),
         BootFault("sdboot.entries-missing", "has no entry for", (_SYSTEMD_ENTRY,)),
         BootFault("sdboot.entry-path", _GONE_FILE, (_SYSTEMD_ENTRY,)),

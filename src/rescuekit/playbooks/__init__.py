@@ -115,14 +115,17 @@ def search(text: str, families: tuple[str, ...] = (), limit: int = 8) -> list[Pl
     words = set(_WORD.findall(text.lower())) - _COMMON
 
     def score(book: Playbook) -> int:
-        title = set(_WORD.findall(book.title.lower()))
-        return 2 * len(words & title) + len(words & set(_WORD.findall(book.fix.lower())))
+        # The title and the known messages say what a person sees. The repair text says less.
+        visible = set(_WORD.findall(" ".join((book.title, *book.seen)).lower()))
+        return 2 * len(words & visible) + len(words & set(_WORD.findall(book.fix.lower())))
+
+    enough = min(_MIN_SCORE, 2 * len(words)) if words else _MIN_SCORE
 
     others = [
         book
         for book in all_playbooks().values()
         if book not in exact
-        and score(book) >= _MIN_SCORE
+        and score(book) >= enough
         and (not book.families or not families or set(book.families) & set(families))
     ]
     return [*exact, *sorted(others, key=score, reverse=True)][:limit]

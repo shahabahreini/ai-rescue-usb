@@ -105,15 +105,9 @@ def backup_system_files(root: Path, folder: Path) -> list[Path]:
         source = root / name
         if not source.is_dir():
             continue
-        size = sum(
-            path.lstat().st_size
-            for path in source.rglob("*")
-            if path.is_file(follow_symlinks=False)
-        )
-        if shutil.disk_usage(folder).free < size + _RESERVE:
-            raise RescueError(f"There is not enough free space to back up /{name}.")
         target = folder / f"{name}.tar.gz"
         listing = _listing(source)
+        # The list is written after the archive, so a list always means a complete archive.
         same = next(
             (
                 path
@@ -122,16 +116,23 @@ def backup_system_files(root: Path, folder: Path) -> list[Path]:
             ),
             None,
         )
-        (folder / f"{name}.list").write_text(listing, encoding="utf-8")
         if same:
             # Kernels are large and backups can be in RAM, so nothing is stored twice.
             note = folder / f"{name}.unchanged-since.txt"
             note.write_text(f"{same.parent.name}\n", encoding="utf-8")
             made.append(note)
             continue
+        size = sum(
+            path.lstat().st_size
+            for path in source.rglob("*")
+            if path.is_file(follow_symlinks=False)
+        )
+        if shutil.disk_usage(folder).free < size + _RESERVE:
+            raise RescueError(f"There is not enough free space to back up /{name}.")
         with tarfile.open(target, "x:gz", compresslevel=1) as archive:
             archive.add(source, arcname=name)
         target.chmod(0o600)
+        (folder / f"{name}.list").write_text(listing, encoding="utf-8")
         made.append(target)
     return made
 

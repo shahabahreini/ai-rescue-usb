@@ -1,8 +1,11 @@
+from dataclasses import replace
+
 import pytest
 
 from rescuekit.core.errors import RefusedError
-from rescuekit.core.models import ExtraMount, Proposal, ProposalKind
-from rescuekit.repair.safeguards import check_fits
+from rescuekit.core.models import DiskIdentity, ExtraMount, Proposal, ProposalKind
+from rescuekit.playbooks import search
+from rescuekit.repair.safeguards import check_fits, check_linux_target, check_whole_disk
 from rescuekit.systems.known import KnownSystem
 
 ESP = ("/dev/sda1", "", "/boot/efi")
@@ -46,3 +49,35 @@ def test_commands_that_fit():
 def test_commands_that_do_harm(argv, options, message):
     with pytest.raises(RefusedError, match=message):
         fits(argv, **options)
+
+
+def test_no_repair_runs_inside_windows():
+    proposal = Proposal("1", "", ProposalKind.CHROOT, "/dev/sda1", "x", (), ("bcdboot",))
+    with pytest.raises(RefusedError, match="own recovery"):
+        check_linux_target(proposal, "ntfs")
+    check_linux_target(proposal, "ext4")
+
+
+def test_a_playbook_can_be_found_with_words():
+    from rescuekit.broker.readers import READ_OPERATIONS
+
+    read = READ_OPERATIONS["playbook"].run
+    assert read({"id": "lx-14"}).startswith("LX-14")
+    assert "LX-14" in read({"id": "no space left on device"})
+
+
+@pytest.mark.parametrize("name", ["grub-install", "bootctl"])
+def test_boot_loader_installers_need_the_whole_disk(name):
+    disk = DiskIdentity("/dev/sda", "m", "s", 1)
+    proposal = Proposal("1", "", ProposalKind.CHROOT, "/dev/sda2", "x", (), (name, "install"))
+    with pytest.raises(RefusedError, match="--device /dev/sda"):
+        check_whole_disk(proposal, (disk,))
+    check_whole_disk(replace(proposal, devices=("/dev/sda",)), (disk,))
+
+
+@pytest.mark.parametrize(
+    ("words", "expected"),
+    [("no space left", "LX-14"), ("grub rescue", "ARCH-01"), ("kernel panic", "LX-02")],
+)
+def test_a_few_words_find_a_playbook(words, expected):
+    assert expected in [book.id for book in search(words)]

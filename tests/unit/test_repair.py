@@ -242,3 +242,47 @@ def test_an_erasing_command_needs_an_extra_word(store, backups):
     with pytest.raises(RefusedError, match="does not match"):
         approve(store, argv=argv)
     assert approve(store, "erase 9abc", argv=argv).status is ProposalStatus.DONE
+
+
+def test_a_repair_has_a_network_only_when_asked(commands):
+    device = [get_device("/dev/sda2")]
+    argv = ["apt-get", "update"]
+    root = backup.Path("/mnt/target")
+    assert "--property=PrivateNetwork=yes" in sandbox_argv("u", argv, device, root=root)
+    assert "--property=PrivateNetwork=no" in sandbox_argv(
+        "u", argv, device, root=root, network=True
+    )
+
+
+def test_system_files_are_saved_once_until_they_change(tmp_path):
+    root = tmp_path / "root"
+    (root / "etc").mkdir(parents=True)
+    (root / "etc/fstab").write_text("one")
+
+    def save(name):
+        (tmp_path / "backups" / name).mkdir(parents=True)
+        made = backup.backup_system_files(root, tmp_path / "backups" / name)
+        return [path.name for path in made]
+
+    assert save("1") == ["etc.tar.gz"]
+    assert save("2") == ["etc.unchanged-since.txt"]
+    assert (tmp_path / "backups/2/etc.unchanged-since.txt").read_text() == "1\n"
+    (root / "etc/fstab").write_text("changed")
+    assert save("3") == ["etc.tar.gz"]
+
+
+def test_a_failed_backup_never_counts_as_saved(tmp_path, monkeypatch):
+    root = tmp_path / "root"
+    (root / "etc").mkdir(parents=True)
+    for name in ("1", "2"):
+        (tmp_path / name).mkdir()
+
+    def broken(*_args, **_options):
+        raise OSError("no space")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(backup.tarfile, "open", broken)
+        with pytest.raises(OSError, match="no space"):
+            backup.backup_system_files(root, tmp_path / "1")
+    made = backup.backup_system_files(root, tmp_path / "2")
+    assert [path.name for path in made] == ["etc.tar.gz"]
