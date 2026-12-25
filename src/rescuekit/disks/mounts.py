@@ -22,7 +22,7 @@ FILESYSTEMS: dict[str, tuple[str, tuple[str, ...]]] = {
     "ext2": ("ext4", ("noload",)),
     "ext3": ("ext4", ("noload",)),
     "ext4": ("ext4", ("noload",)),
-    "xfs": ("xfs", ("norecovery",)),
+    "xfs": ("xfs", ("norecovery", "nouuid")),  # nouuid: also a copy of another disk
     "btrfs": ("btrfs", ("rescue=nologreplay",)),
     "f2fs": ("f2fs", ("norecovery",)),
     "ntfs": ("ntfs3", ()),

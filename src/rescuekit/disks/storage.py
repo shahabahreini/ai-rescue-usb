@@ -17,6 +17,7 @@ from rescuekit.disks.devices import (
     set_read_only,
 )
 from rescuekit.disks.mounts import is_mounted
+from rescuekit.disks.unlock import cryptsetup_open
 
 DATA_LABEL = "RESCUE-DATA"
 _MAPPER = "rescue-data"
@@ -87,12 +88,7 @@ def create_storage(passphrase: str) -> None:
 
 
 def _open(device: BlockDevice, passphrase: str) -> None:
-    run_command(
-        ["cryptsetup", "open", "--key-file=-", device.path, _MAPPER],
-        stdin=passphrase,
-        timeout=180,
-        check=True,
-    )
+    cryptsetup_open(["cryptsetup", "open", "--key-file=-", device.path, _MAPPER], passphrase)
 
 
 def _mount() -> None:

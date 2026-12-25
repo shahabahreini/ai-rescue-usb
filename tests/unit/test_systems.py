@@ -163,3 +163,21 @@ def test_programs_are_found_where_the_broken_system_keeps_them(tmp_path):
     assert program_inside(tmp_path, "update-initramfs") == "/usr/sbin/update-initramfs"
     with pytest.raises(RescueError, match="not installed on the broken system"):
         program_inside(tmp_path, "dracut")
+
+
+@pytest.mark.parametrize(("fstype", "found"), [("ntfs", 2), ("ext4", 2), ("btrfs", 1)])
+def test_a_copied_disk_is_checked_too(commands, tmp_path, monkeypatch, fstype, found):
+    """Copies have the same ID. Only Btrfs lists one filesystem once for each of its disks."""
+    from rescuekit.systems import layout
+
+    def mount(_device, folder, _subvolume=""):
+        (folder / "Windows/System32").mkdir(parents=True)
+
+    monkeypatch.setattr(layout, "mount_read_only", mount)
+    devices = [
+        BlockDevice(f"/dev/{name}", name, "disk", 1, True, fstype, uuid="same")
+        for name in ("sda", "sdb")
+    ]
+    with layout.opened_systems(devices, tmp_path) as (systems, problems):
+        assert len(systems) == found
+        assert not problems

@@ -194,12 +194,14 @@ def opened_systems(
             if identity := identify_partition(device):
                 systems.append(InstalledSystem(identity, device))
                 continue
-            # A Btrfs filesystem on several disks is listed once for each of them.
             if device.fstype not in FILESYSTEMS or device.fstype in {"vfat", "iso9660", "exfat"}:
                 continue
-            if device.uuid and device.uuid in seen:
-                continue
-            seen.add(device.uuid)
+            # A Btrfs filesystem on several disks is listed once for each of them. For the others,
+            # the same ID means a copied disk, and each copy is checked.
+            if device.fstype == "btrfs" and device.uuid:
+                if device.uuid in seen:
+                    continue
+                seen.add(device.uuid)
             folder = base / device.name.replace("/", "_")
             folders.append(folder)
             try:
