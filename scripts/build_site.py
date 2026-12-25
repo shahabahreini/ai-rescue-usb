@@ -8,6 +8,7 @@ The Markdown files stay the only source. The site adds what a repository page ca
 descriptions, structured data, a sitemap, and llms.txt at an address that agents look for.
 """
 
+import hashlib
 import json
 import re
 import shutil
@@ -156,6 +157,11 @@ document.querySelector(".messages").addEventListener("click", () => {
 });
 show();
 """
+
+
+def style_version() -> str:
+    """Browsers keep the old styles for some minutes, unless the address changes with them."""
+    return hashlib.sha256(CSS.encode()).hexdigest()[:10]
 
 
 def slug(text: str) -> str:
@@ -370,7 +376,7 @@ def render_page(page: Page, version: str) -> str:
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0000aa">
 <link rel="icon" href="{SITE}favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{SITE}style.css">
+<link rel="stylesheet" href="{SITE}style.css?v={style_version()}">
 <script type="application/ld+json">{script}</script>
 </head>
 <body>
