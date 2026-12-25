@@ -6,8 +6,8 @@ import json
 from dataclasses import replace
 
 import pytest
-from conftest import lsblk_json
 
+from conftest import lsblk_json
 from rescuekit.core.errors import RefusedError
 from rescuekit.disks.devices import get_device
 from rescuekit.disks.mounts import FILESYSTEMS, mount_options_for, mount_read_only
