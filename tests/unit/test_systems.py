@@ -146,6 +146,13 @@ def test_the_list_of_problems_is_up_to_date():
     assert script["TARGET"].read_text() == script["render"]()
 
 
+def test_the_stick_finds_what_the_list_of_messages_promises():
+    import runpy
+
+    for text, expected in runpy.run_path("scripts/list_problems.py")["MESSAGES"]:
+        assert expected in [book.id for book in search(text)][:4], text
+
+
 def test_missing_documentation_is_not_damage():
     from rescuekit.diagnostics.packages import _WATCHED
 

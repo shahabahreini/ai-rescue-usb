@@ -14,9 +14,16 @@ import shutil
 import tomllib
 from dataclasses import dataclass
 from html import escape
-from itertools import groupby
 from pathlib import Path
 
+from list_problems import (
+    MESSAGES,
+    STAGES,
+    SUPPORT,
+    grouped,
+    source_name,
+    was_read,
+)
 from markdown_it import MarkdownIt
 
 from rescuekit.playbooks import Playbook, all_playbooks
@@ -96,7 +103,58 @@ td code { white-space: nowrap; }
 .table { overflow-x: auto; } table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; vertical-align: top; padding: .5rem .8rem .5rem 0; border-bottom: 1px solid var(--line); }
 blockquote { margin: 1.5rem 0; padding: .1rem 1.2rem; background: #fff9c9; border: 2px solid #d9c400; }
+.lead { font-size: 1.2rem; }
+.jump[hidden] { display: none !important; }
+.messages, .jump { list-style: none; padding: 0; } main > .messages { max-width: none; columns: 2; column-gap: 2rem; }
+.messages li { break-inside: avoid; border-bottom: 1px solid var(--line); }
+.messages a { display: block; padding: .6rem 0; text-decoration: none; } .messages a:hover span { text-decoration: underline; }
+.messages code { display: block; background: none; padding: 0; color: var(--ink); font-weight: 500; } .messages span { font-size: .95rem; }
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; margin: 1.5rem 0; }
+.kinds button { font: inherit; text-align: left; color: var(--ink); background: #fff; border: 2px solid var(--line); padding: .7rem .9rem; cursor: pointer; display: flex; flex-wrap: wrap; align-content: start; align-items: baseline; gap: 0 .5rem; }
+.kinds button:hover { border-color: var(--blue); } .kinds [aria-pressed=true] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.kinds b { font-size: 1.6rem; line-height: 1.3; } .kinds span { flex-basis: 100%; font-size: .9rem; line-height: 1.4; }
+.search { position: sticky; top: 0; z-index: 1; background: #fff; padding: .8rem 0; border-bottom: 2px solid var(--blue); display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; }
+.search[hidden], article[hidden], .group[hidden] { display: none; } .search label { font-weight: 600; } .search p { margin: 0; min-width: 8rem; color: var(--soft); }
+.search input { flex: 1 1 14rem; min-width: 0; font: inherit; padding: .5rem .7rem; border: 2px solid var(--soft); }
+main > .jump { max-width: none; display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; color: var(--soft); }
+article { display: grid; grid-template-columns: 11rem minmax(0, 44rem); gap: 0 1.6rem; padding: 1.3rem 0; border-top: 1px solid var(--line); }
+article, .group h2 { scroll-margin-top: 5rem; } article:target { box-shadow: -.8rem 0 0 #fff, -1.1rem 0 0 var(--blue); }
+article h3 { margin: 0 0 .5rem; } article p { margin: .5rem 0; } article pre { margin: .5rem 0; }
+.facts { display: flex; flex-direction: column; align-items: start; gap: .35rem; font-size: .9rem; color: var(--soft); }
+.facts a { font-weight: 600; } .help { padding: .05rem .5rem; border: 1.5px solid var(--soft); color: var(--ink); }
+.help.tested { background: var(--blue); border-color: var(--blue); color: #fff; } .help.assisted { border-color: var(--blue); color: var(--blue); }
+.source { font-size: .9rem; color: var(--soft); }
+@media (max-width: 44rem) { main > .messages { columns: 1; } article { grid-template-columns: 1fr; } .facts { flex-direction: row; flex-wrap: wrap; align-items: center; margin-bottom: .6rem; gap: .3rem .8rem; } }
 footer { border-top: 1px solid var(--line); color: var(--soft); font-size: .9rem; } footer p { max-width: 60rem; margin: auto; padding: 1.2rem; }
+"""
+
+
+PROBLEMS_SCRIPT = """
+const box = document.querySelector(".search"), words = document.querySelector("#words");
+const kinds = [...document.querySelectorAll(".kinds button")];
+const items = [...document.querySelectorAll("article")].map(node => ({
+  node, text: (node.closest("section").querySelector("h2").textContent + " " + node.textContent).toLowerCase()}));
+function show() {
+  const parts = words.value.toLowerCase().split(/\\s+/).filter(Boolean);
+  const chosen = kinds.filter(b => b.ariaPressed === "true").map(b => b.dataset.support);
+  let count = 0;
+  for (const {node, text} of items) {
+    const fits = parts.every(p => text.includes(p)) && (!chosen.length || chosen.includes(node.dataset.support));
+    node.hidden = !fits;
+    count += fits;
+  }
+  for (const group of document.querySelectorAll(".group")) group.hidden = !group.querySelector("article:not([hidden])");
+  document.querySelector(".jump").hidden = parts.length > 0 || chosen.length > 0;
+  box.querySelector("p").textContent = count ? `${count} of ${items.length}` : "Nothing fits. Try fewer words.";
+}
+box.hidden = false;
+words.addEventListener("input", show);
+for (const b of kinds) b.addEventListener("click", () => { b.ariaPressed = String(b.ariaPressed !== "true"); show(); });
+// A link to a problem must work while a filter hides it.
+document.querySelector(".messages").addEventListener("click", () => {
+  words.value = ""; kinds.forEach(b => b.ariaPressed = "false"); show();
+});
+show();
 """
 
 
@@ -105,30 +163,101 @@ def slug(text: str) -> str:
     return re.sub(r"[^\w\- ]", "", text.lower()).strip().replace(" ", "-")
 
 
+PROBLEMS = "startup-problems/"
+_ADVICE = (
+    "Commands such as `grub-install` or `update-initramfs` belong inside the broken system, not on "
+    "the rescue stick. The stick does that for you when you approve a repair."
+)
+
+
 def problem_text(book: Playbook) -> str:
-    parts = [f"### {book.id}: {book.title}", f"Stage: {book.stage}. Support: {book.support}."]
+    """One problem for agents, with the words that the catalogue itself uses."""
+    parts = [f"### {book.id}: {book.title}"]
+    parts.append(f"{STAGES[book.stage]}. {SUPPORT[book.support][0]}.")
     parts.append(book.fix)
     if book.care:
         parts.append(f"**Take care:** {book.care}")
-    if book.source.startswith("http"):
-        parts.append(f"[Source]({book.source})")
+    parts.append(f"Source: {book.source}")
     return "\n\n".join(parts)
 
 
 def problems_text() -> str:
-    """The list in the repository names each problem. The site also shows each repair."""
-    head = (ROOT / "docs/startup-problems.md").read_text("utf-8").split("\n## ", 1)[0]
-    head = re.sub(r"\nMade from .*\n", "", head)
-    parts = [re.sub(r'\n"Not re-read".*\n?', "", head)]
-    groups = dict.fromkeys(book.group for book in all_playbooks().values())
-    parts.append("Go to: " + " · ".join(f"[{group}](#{slug(group)})" for group in groups))
-    for group, books in groupby(all_playbooks().values(), key=lambda book: book.group):
-        parts += [f"## {group}", *(problem_text(book) for book in books)]
+    books = all_playbooks()
+    parts = ["# Startup problems", _ADVICE, "## What does the screen show?"]
+    parts.append("\n".join(f"- `{text}`: {key}, {books[key].title}" for text, key in MESSAGES))
+    parts.append("## How far the stick can help")
+    parts.append("\n".join(f"- {name}: {text}" for name, text in SUPPORT.values()))
+    for group, items in grouped():
+        parts += [f"## {group}", *(problem_text(book) for book in items)]
     return "\n\n".join(parts) + "\n"
 
 
+def _problem(book: Playbook) -> str:
+    source = escape(source_name(book))
+    if book.source.startswith("http"):
+        source = f'<a href="{escape(book.source)}">{source}</a>'
+    if not was_read(book):
+        source += " (not opened again when this was written)"
+    care = _MARKDOWN.renderInline(book.care)
+    care = f'<p class="care"><strong>Take care:</strong> {care}</p>' if care else ""
+    return f"""<article id="{book.id}" data-support="{book.support}">
+<div class="facts"><a href="#{book.id}">{book.id}</a>
+<span class="help {book.support}">{SUPPORT[book.support][0]}</span>
+<span>{STAGES[book.stage]}</span></div>
+<div><h3>{escape(book.title)}</h3>
+{_MARKDOWN.render(book.fix)}{care}
+<p class="source">Source: {source}</p></div>
+</article>"""
+
+
+def problems_body() -> str:
+    books = all_playbooks()
+    messages = "\n".join(
+        f'<li><a href="#{key}"><code>{escape(text)}</code><span>{escape(books[key].title)}</span></a></li>'
+        for text, key in MESSAGES
+    )
+    kinds = "\n".join(
+        f'<button type="button" aria-pressed="false" data-support="{kind}">'
+        f"<b>{sum(book.support is kind for book in books.values())}</b> "
+        f"<strong>{name}</strong> <span>{escape(text)}</span></button>"
+        for kind, (name, text) in SUPPORT.items()
+    )
+    groups = "\n".join(
+        f'<section class="group" aria-labelledby="{slug(name)}">\n'
+        f'<h2 id="{slug(name)}">{escape(name)}</h2>\n'
+        + "\n".join(_problem(book) for book in items)
+        + "\n</section>"
+        for name, items in grouped()
+    )
+    jump = "\n".join(
+        f'<li><a href="#{slug(name)}">{escape(name)}</a> {len(items)}</li>'
+        for name, items in grouped()
+    )
+    return f"""<h1>Why does the PC not start?</h1>
+<p class="lead">Find the message your PC stops at, or search all {len(books)} problems that the rescue
+stick knows. Each one has its repair, and says how well that repair is proven.</p>
+<h2 id="messages">What does the screen show?</h2>
+<ul class="messages">
+{messages}
+</ul>
+<h2 id="all">All problems</h2>
+<p>{_MARKDOWN.renderInline(_ADVICE)}</p>
+<div class="kinds">
+{kinds}
+</div>
+<div class="search" hidden><label for="words">Search the problems</label>
+<input id="words" type="search" placeholder="grub, fstab, black screen, Fedora" autocomplete="off">
+<p role="status"></p></div>
+<ul class="jump">
+{jump}
+</ul>
+{groups}
+<script>{PROBLEMS_SCRIPT}</script>
+"""
+
+
 def source_text(page: Page) -> str:
-    if page.path == "startup-problems/":
+    if page.path == PROBLEMS:
         return problems_text()
     return (ROOT / page.source).read_text("utf-8")
 
@@ -150,6 +279,8 @@ def _link(target: str, page: Page) -> str:
 
 
 def render_body(page: Page) -> str:
+    if page.path == PROBLEMS:
+        return problems_body()
     text = source_text(page).replace("> [!IMPORTANT]\n", "")
     html = _MARKDOWN.render(text)
     html = re.sub(r'(href|src)="([^"]+)"', lambda m: f'{m[1]}="{_link(m[2], page)}"', html)

@@ -4,6 +4,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tomllib
@@ -204,15 +205,19 @@ def test_every_source_file_names_the_licence_terms():
             assert "see NOTICE" in path.read_text()[:300], path
 
 
-def test_the_website_builds_and_its_links_exist(tmp_path):
+def test_the_website_builds_and_its_links_exist(monkeypatch):
     import runpy
 
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     site = runpy.run_path(str(ROOT / "scripts/build_site.py"))
     pages = {page.path: site["render_page"](page, "0") for page in site["PAGES"]}
     assert len(site["questions"]()) >= 5
     for page in site["PAGES"]:
         assert len(page.description) <= 200
         assert pages[page.path].count("<h1>") == 1
+    problems = pages["startup-problems/"]
+    for target in re.findall(r'href="#([^"]+)"', problems):
+        assert f'id="{target}"' in problems, target
     # The titles promise a number of problems.
     from rescuekit.playbooks import all_playbooks
 

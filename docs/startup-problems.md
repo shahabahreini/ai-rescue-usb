@@ -1,201 +1,229 @@
 # Startup problems
 
-Made from `src/rescuekit/playbooks/` by `scripts/list_problems.py`. Do not edit it here.
+<!-- Made by scripts/list_problems.py from src/rescuekit/playbooks/. Do not edit. -->
 
-| Support | Meaning | Problems |
+The 114 problems that the rescue stick knows. **[The website](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/) shows the repair for each one** and can search them. On the stick, press S on the page Diagnose and type what the PC shows.
+
+## What does the screen show?
+
+| Message | Most likely |
+| --- | --- |
+| `No bootable device found` | [The firmware has no entry for the system, or the entry names a missing file](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#FW-01) |
+| `Verification failed: (0x1A) Security Violation` | [Secure Boot refuses a file](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#FW-06) |
+| `grub rescue>` | [GRUB stops at 'grub rescue>'](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ARCH-01) |
+| `error: file '/boot/grub/i386-pc/normal.mod' not found` | [GRUB stops at 'grub rescue>'](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ARCH-01) |
+| `grub>` | [GRUB's menu is missing or damaged](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#RPM-01) |
+| `error: you need to load the kernel first` | [The boot loader cannot open the kernel](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ARCH-07) |
+| `Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)` | [VFS: Unable to mount root fs](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#GEN-01) |
+| `ALERT! UUID=... does not exist. Dropping to a shell!` | [The initramfs cannot find the system disk](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#DEB-04) |
+| `dracut-initqueue timeout` | [The initramfs waits for a root device that does not exist](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#RPM-04) |
+| `You are in emergency mode` | [A mount in fstab stops the start](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-03) |
+| `A start job is running for /dev/disk/by-uuid/...` | [A mount in fstab stops the start](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-03) |
+| `No space left on device` | [A filesystem is full](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-14) |
+| `Black screen after an update` | [The system starts but a service or the desktop fails](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-12) |
+| `BOOTMGR is missing` | [BOOTMGR is missing](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-02) |
+| `INACCESSIBLE_BOOT_DEVICE` | [INACCESSIBLE_BOOT_DEVICE (0x7B)](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-07) |
+| `Your PC needs to be repaired, 0xc000000e` | [The boot configuration names the wrong partition](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-06) |
+| `Automatic Repair couldn't repair your PC` | [Startup Repair does not help, or Windows is hibernated](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-10) |
+| `A folder with a question mark (Mac)` | [A folder with a question mark](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#MAC-01) |
+| `ChromeOS is missing or damaged` | [ChromeOS is missing or damaged](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#CHR-01) |
+
+## How far the stick can help
+
+| | Meaning | Problems |
 | --- | --- | --- |
-| tested | at least one form was found and repaired in a virtual machine, and the system then started | 20 |
-| assisted | found or explained, with a repair that was not tested | 37 |
-| diagnose | found or explained; you do the repair | 24 |
-| handoff | explained; the system's own recovery repairs it | 33 |
+| **Repair proven** | At least one form was broken, repaired and started again in a virtual machine. | 20 |
+| **Repair not tested** | The stick explains it and has a repair to propose. | 37 |
+| **You repair it** | The stick explains it and tells you what to do. | 24 |
+| **Its own recovery** | The system's own recovery repairs it. You get the way. | 33 |
 
-"Not re-read" means that the source could not be opened when the entry was written.
-
-## Alpine
-
-| | Problem | Support | Source |
-| --- | --- | --- | --- |
-| ALP-01 | The initramfs is missing or wrong | tested | [link](https://wiki.alpinelinux.org/wiki/Initramfs_init), not re-read |
-| ALP-02 | The initramfs cannot open a Btrfs root | assisted | [link](https://wiki.alpinelinux.org/wiki/Btrfs), not re-read |
-| ALP-03 | Btrfs volumes are not found later in startup | assisted | [link](https://wiki.alpinelinux.org/wiki/Btrfs), not re-read |
-| ALP-04 | Settings or packages vanish after a restart | diagnose | [link](https://wiki.alpinelinux.org/wiki/Diskless_Mode), not re-read |
-| ALP-05 | Kernel and boot files of a diskless system do not fit | diagnose | [link](https://wiki.alpinelinux.org/wiki/Diskless_Mode), not re-read |
-| ALP-06 | extlinux cannot read the ext4 filesystem | diagnose | [link](https://wiki.alpinelinux.org/wiki/Diskless_Mode), not re-read |
-| ALP-07 | The Secure Boot image or its hook is wrong | diagnose | [link](https://wiki.alpinelinux.org/wiki/UEFI_Secure_Boot), not re-read |
-| ALP-08 | A kernel built at home fails | diagnose | [link](https://wiki.alpinelinux.org/wiki/Custom_Kernel), not re-read |
-
-## Arch, EndeavourOS, Manjaro
-
-| | Problem | Support | Source |
-| --- | --- | --- | --- |
-| ARCH-01 | GRUB stops at 'grub rescue>' | tested | [link](https://wiki.archlinux.org/title/GRUB), not re-read |
-| ARCH-02 | grub-mkconfig fails inside the system | assisted | [link](https://wiki.archlinux.org/title/GRUB), not re-read |
-| ARCH-03 | The initramfs lacks drivers after a move to other hardware | assisted | [link](https://wiki.archlinux.org/title/Mkinitcpio), not re-read |
-| ARCH-04 | No keyboard for the passphrase | assisted | [link](https://wiki.archlinux.org/title/Mkinitcpio), not re-read |
-| ARCH-05 | The root= option is wrong | tested | [link](https://wiki.archlinux.org/title/Mkinitcpio), not re-read |
-| ARCH-06 | The boot loader has no entry for the system | tested | [link](https://wiki.archlinux.org/title/Systemd-boot), not re-read |
-| ARCH-07 | The boot loader cannot open the kernel | tested | [link](https://wiki.archlinux.org/title/Systemd-boot), not re-read |
-| ARCH-08 | Limine cannot find the kernel | tested | [link](https://wiki.archlinux.org/title/Limine), not re-read |
-| ARCH-09 | Limine lists old snapshots | diagnose | [link](https://wiki.archlinux.org/title/Limine), not re-read |
-
-## ChromeOS
-
-| | Problem | Support | Source |
-| --- | --- | --- | --- |
-| CHR-01 | ChromeOS is missing or damaged | handoff | [link](https://support.google.com/chromebook/answer/1080595) |
-| CHR-02 | Recovery over the internet | handoff | [link](https://support.google.com/chromebook/answer/1080595) |
-| CHR-03 | Recovery with a stick | handoff | [link](https://support.google.com/chromebook/answer/1080595) |
-| CHR-04 | Files must be kept | handoff | [link](https://support.google.com/chromebook/answer/1080595) |
-| CHR-05 | An old Chromebook cannot be recovered | handoff | [link](https://support.google.com/chromebook/answer/1080595) |
-
-## Debian, Ubuntu, Mint
-
-| | Problem | Support | Source |
-| --- | --- | --- | --- |
-| DEB-01 | GRUB is damaged after another system was installed | assisted | [link](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html), not re-read |
-| DEB-02 | A new kernel does not start | assisted | [link](https://kernel-team.pages.debian.net/kernel-handbook/ch-initramfs.html), not re-read |
-| DEB-03 | The initramfs is missing or wrong | tested | [link](https://kernel-team.pages.debian.net/kernel-handbook/ch-initramfs.html), not re-read |
-| DEB-04 | The initramfs cannot find the system disk | assisted | [link](https://kernel-team.pages.debian.net/kernel-handbook/ch-initramfs.html), not re-read |
-| DEB-05 | The root filesystem cannot be opened | assisted | [link](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html), not re-read |
-| DEB-06 | The kernel was repaired but the menu is still wrong | tested | [link](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html), not re-read |
-
-## Fedora, RHEL, Rocky, AlmaLinux
-
-| | Problem | Support | Source |
-| --- | --- | --- | --- |
-| RPM-01 | GRUB's menu is missing or damaged | tested | [link](https://fedoraproject.org/wiki/GRUB_2) |
-| RPM-02 | GRUB's start file on the EFI partition is wrong | tested | [link](https://fedoraproject.org/wiki/GRUB_2) |
-| RPM-03 | shim or GRUB on the EFI partition is damaged | assisted | [link](https://fedoraproject.org/wiki/GRUB_2) |
-| RPM-04 | The initramfs waits for a root device that does not exist | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
-| RPM-05 | The kernel waits for a missing swap or resume device | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
-| RPM-06 | Startup is stopped on purpose | tested | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
-| RPM-07 | Kernel, modules and initramfs do not belong together | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
-| RPM-08 | A new kernel does not work | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
-| RPM-09 | GRUB and its modules have different versions | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-vm-boot-error), not re-read |
-| RPM-10 | The /boot filesystem is damaged | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-vm-boot-error), not re-read |
+\* The source could not be opened again when the entry was written.
 
 ## Firmware and shared startup
 
-| | Problem | Support | Source |
+| | Problem | Help | Source |
 | --- | --- | --- | --- |
-| FW-01 | The firmware has no entry for the system, or the entry names a missing file | tested | [link](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface), not re-read |
-| FW-02 | The wrong system starts | assisted | [link](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface), not re-read |
-| FW-03 | The rescue stick was started in the other mode | diagnose | [link](https://wiki.archlinux.org/title/Systemd-boot), not re-read |
-| FW-04 | The firmware ignores the boot entries | assisted | [link](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface), not re-read |
-| FW-05 | The boot loader is for another kind of firmware | assisted | [link](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface), not re-read |
-| FW-06 | Secure Boot refuses a file | diagnose | [link](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface/Secure_Boot), not re-read |
-| FW-07 | The disk or its entries vanish with the firmware's Fast Boot | diagnose | [link](https://wiki.archlinux.org/title/Systemd-boot), not re-read |
-| FW-08 | The EFI partition is missing, damaged, full or mounted in the wrong place | tested | [link](https://wiki.archlinux.org/title/EFI_system_partition), not re-read |
-| FW-09 | The first copy of the partition table is damaged | tested | [link](https://www.rodsbooks.com/gdisk/repairing.html), not re-read |
-
-## FreeBSD
-
-| | Problem | Support | Source |
-| --- | --- | --- | --- |
-| BSD-01 | The loader cannot find the kernel | handoff | [link](https://docs.freebsd.org/en/books/handbook/boot/) |
-| BSD-02 | A new kernel fails | handoff | [link](https://docs.freebsd.org/en/books/handbook/boot/) |
-| BSD-03 | A module or loader setting is wrong | handoff | [link](https://docs.freebsd.org/en/books/handbook/boot/) |
-| BSD-04 | The root filesystem cannot be mounted | handoff | [link](https://docs.freebsd.org/en/books/handbook/boot/), not re-read |
-| BSD-05 | UFS errors stop in single-user mode | handoff | [link](https://docs.freebsd.org/en/books/handbook/boot/) |
-| BSD-06 | A startup setting stops the system | handoff | [link](https://docs.freebsd.org/en/books/handbook/boot/) |
-| BSD-07 | The wrong ZFS boot environment is active | handoff | [link](https://wiki.freebsd.org/NewZfsBootEnvMgmtLibAndTool), not re-read |
-
-## Gentoo
-
-| | Problem | Support | Source |
-| --- | --- | --- | --- |
-| GEN-01 | VFS: Unable to mount root fs | assisted | [link](https://wiki.gentoo.org/wiki/Knowledge_Base:Unable_to_mount_root_fs) |
-| GEN-02 | The root option is wrong | assisted | [link](https://wiki.gentoo.org/wiki/Knowledge_Base:Unable_to_mount_root_fs) |
-| GEN-03 | The kernel has no matching initramfs | assisted | [link](https://wiki.gentoo.org/wiki/Knowledge_Base:Unable_to_mount_root_fs) |
-| GEN-04 | The disk appears too late | diagnose | [link](https://wiki.gentoo.org/wiki/Knowledge_Base:Unable_to_mount_root_fs) |
+| [FW-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#FW-01) | The firmware has no entry for the system, or the entry names a missing file | Repair proven | [wiki.archlinux.org](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface) \* |
+| [FW-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#FW-02) | The wrong system starts | Repair not tested | [wiki.archlinux.org](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface) \* |
+| [FW-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#FW-03) | The rescue stick was started in the other mode | You repair it | [wiki.archlinux.org](https://wiki.archlinux.org/title/Systemd-boot) \* |
+| [FW-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#FW-04) | The firmware ignores the boot entries | Repair not tested | [wiki.archlinux.org](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface) \* |
+| [FW-05](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#FW-05) | The boot loader is for another kind of firmware | Repair not tested | [wiki.archlinux.org](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface) \* |
+| [FW-06](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#FW-06) | Secure Boot refuses a file | You repair it | [wiki.archlinux.org](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface/Secure_Boot) \* |
+| [FW-07](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#FW-07) | The disk or its entries vanish with the firmware's Fast Boot | You repair it | [wiki.archlinux.org](https://wiki.archlinux.org/title/Systemd-boot) \* |
+| [FW-08](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#FW-08) | The EFI partition is missing, damaged, full or mounted in the wrong place | Repair proven | [wiki.archlinux.org](https://wiki.archlinux.org/title/EFI_system_partition) \* |
+| [FW-09](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#FW-09) | The first copy of the partition table is damaged | Repair proven | [rodsbooks.com](https://www.rodsbooks.com/gdisk/repairing.html) \* |
 
 ## Every Linux
 
-| | Problem | Support | Source |
+| | Problem | Help | Source |
 | --- | --- | --- | --- |
-| LX-01 | The root filesystem is not found | tested | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
-| LX-02 | Kernel, modules and initramfs do not match | tested | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
-| LX-03 | A mount in fstab stops the start | tested | [link](https://wiki.archlinux.org/title/Fstab), not re-read |
-| LX-04 | The encrypted disk does not open | assisted | [link](https://wiki.archlinux.org/title/Dm-crypt/Encrypting_an_entire_system), not re-read |
-| LX-05 | /boot, the EFI partition or /usr was not mounted during a repair | assisted | [link](https://wiki.archlinux.org/title/EFI_system_partition), not re-read |
-| LX-06 | After a rollback, kernel and root do not fit | assisted | [link](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
-| LX-07 | A virtual machine or disk was moved | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-hyperv-issue), not re-read |
-| LX-08 | The root filesystem is on a network | diagnose | [link](https://wiki.archlinux.org/title/ISCSI/Boot), not re-read |
-| LX-09 | A part that every Linux needs is missing | tested | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
-| LX-10 | A package update was interrupted | assisted | written for this tool |
-| LX-11 | System files are missing or empty | tested | written for this tool |
-| LX-12 | The system starts but a service or the desktop fails | diagnose | written for this tool |
-| LX-13 | A problem that this catalogue does not contain | diagnose | written for this tool |
-| LX-14 | A filesystem is full | diagnose | written for this tool |
+| [LX-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-01) | The root filesystem is not found | Repair proven | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
+| [LX-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-02) | Kernel, modules and initramfs do not match | Repair proven | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
+| [LX-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-03) | A mount in fstab stops the start | Repair proven | [wiki.archlinux.org](https://wiki.archlinux.org/title/Fstab) \* |
+| [LX-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-04) | The encrypted disk does not open | Repair not tested | [wiki.archlinux.org](https://wiki.archlinux.org/title/Dm-crypt/Encrypting_an_entire_system) \* |
+| [LX-05](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-05) | /boot, the EFI partition or /usr was not mounted during a repair | Repair not tested | [wiki.archlinux.org](https://wiki.archlinux.org/title/EFI_system_partition) \* |
+| [LX-06](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-06) | After a rollback, kernel and root do not fit | Repair not tested | [doc.opensuse.org](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
+| [LX-07](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-07) | A virtual machine or disk was moved | Repair not tested | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-hyperv-issue) \* |
+| [LX-08](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-08) | The root filesystem is on a network | You repair it | [wiki.archlinux.org](https://wiki.archlinux.org/title/ISCSI/Boot) \* |
+| [LX-09](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-09) | A part that every Linux needs is missing | Repair proven | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
+| [LX-10](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-10) | A package update was interrupted | Repair not tested | written for this tool |
+| [LX-11](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-11) | System files are missing or empty | Repair proven | written for this tool |
+| [LX-12](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-12) | The system starts but a service or the desktop fails | You repair it | written for this tool |
+| [LX-13](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-13) | A problem that this catalogue does not contain | You repair it | written for this tool |
+| [LX-14](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#LX-14) | A filesystem is full | You repair it | written for this tool |
 
-## macOS
+## Alpine
 
-| | Problem | Support | Source |
+| | Problem | Help | Source |
 | --- | --- | --- | --- |
-| MAC-01 | A folder with a question mark | handoff | [link](https://support.apple.com/en-us/102601) |
-| MAC-02 | A circle with a line through it | handoff | [link](https://support.apple.com/en-us/102675) |
-| MAC-03 | A globe with a warning sign | handoff | [link](https://support.apple.com/en-us/102518) |
-| MAC-04 | A blank screen, or startup stops | handoff | [link](https://support.apple.com/guide/mac-help/mchlp2889/mac), not re-read |
-| MAC-05 | The startup disk has errors | handoff | [link](https://support.apple.com/en-us/102518) |
-| MAC-06 | A lock and a password field | handoff | [link](https://support.apple.com/en-us/102675) |
-| MAC-07 | A Mac with T2 does not start from a stick | handoff | [link](https://support.apple.com/en-us/101578) |
-| MAC-08 | Apple silicon refuses its boot chain | handoff | [link](https://support.apple.com/guide/security/boot-process-secac71d5623/web), not re-read |
-| MAC-09 | Recovery does not start | handoff | [link](https://support.apple.com/en-us/102518) |
-| MAC-10 | The firmware must be recovered | handoff | [link](https://support.apple.com/en-us/108900) |
-| MAC-11 | Restore instead of Revive | handoff | [link](https://support.apple.com/en-us/108900) |
+| [ALP-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ALP-01) | The initramfs is missing or wrong | Repair proven | [wiki.alpinelinux.org](https://wiki.alpinelinux.org/wiki/Initramfs_init) \* |
+| [ALP-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ALP-02) | The initramfs cannot open a Btrfs root | Repair not tested | [wiki.alpinelinux.org](https://wiki.alpinelinux.org/wiki/Btrfs) \* |
+| [ALP-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ALP-03) | Btrfs volumes are not found later in startup | Repair not tested | [wiki.alpinelinux.org](https://wiki.alpinelinux.org/wiki/Btrfs) \* |
+| [ALP-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ALP-04) | Settings or packages vanish after a restart | You repair it | [wiki.alpinelinux.org](https://wiki.alpinelinux.org/wiki/Diskless_Mode) \* |
+| [ALP-05](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ALP-05) | Kernel and boot files of a diskless system do not fit | You repair it | [wiki.alpinelinux.org](https://wiki.alpinelinux.org/wiki/Diskless_Mode) \* |
+| [ALP-06](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ALP-06) | extlinux cannot read the ext4 filesystem | You repair it | [wiki.alpinelinux.org](https://wiki.alpinelinux.org/wiki/Diskless_Mode) \* |
+| [ALP-07](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ALP-07) | The Secure Boot image or its hook is wrong | You repair it | [wiki.alpinelinux.org](https://wiki.alpinelinux.org/wiki/UEFI_Secure_Boot) \* |
+| [ALP-08](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ALP-08) | A kernel built at home fails | You repair it | [wiki.alpinelinux.org](https://wiki.alpinelinux.org/wiki/Custom_Kernel) \* |
 
-## NixOS
+## Arch, EndeavourOS, Manjaro
 
-| | Problem | Support | Source |
+| | Problem | Help | Source |
 | --- | --- | --- | --- |
-| NIX-01 | The newest generation fails | diagnose | [link](https://wiki.nixos.org/wiki/Bootloader) |
-| NIX-02 | New generations do not appear in the menu | assisted | [link](https://wiki.nixos.org/wiki/Bootloader) |
-| NIX-03 | The EFI partition was replaced or its files are lost | diagnose | [link](https://wiki.nixos.org/wiki/Bootloader) |
-| NIX-04 | The firmware lost the entry | assisted | [link](https://wiki.nixos.org/wiki/Bootloader) |
-| NIX-05 | Too many old generations fill the EFI partition | diagnose | [link](https://wiki.nixos.org/wiki/Bootloader) |
+| [ARCH-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ARCH-01) | GRUB stops at 'grub rescue>' | Repair proven | [wiki.archlinux.org](https://wiki.archlinux.org/title/GRUB) \* |
+| [ARCH-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ARCH-02) | grub-mkconfig fails inside the system | Repair not tested | [wiki.archlinux.org](https://wiki.archlinux.org/title/GRUB) \* |
+| [ARCH-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ARCH-03) | The initramfs lacks drivers after a move to other hardware | Repair not tested | [wiki.archlinux.org](https://wiki.archlinux.org/title/Mkinitcpio) \* |
+| [ARCH-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ARCH-04) | No keyboard for the passphrase | Repair not tested | [wiki.archlinux.org](https://wiki.archlinux.org/title/Mkinitcpio) \* |
+| [ARCH-05](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ARCH-05) | The root= option is wrong | Repair proven | [wiki.archlinux.org](https://wiki.archlinux.org/title/Mkinitcpio) \* |
+| [ARCH-06](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ARCH-06) | The boot loader has no entry for the system | Repair proven | [wiki.archlinux.org](https://wiki.archlinux.org/title/Systemd-boot) \* |
+| [ARCH-07](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ARCH-07) | The boot loader cannot open the kernel | Repair proven | [wiki.archlinux.org](https://wiki.archlinux.org/title/Systemd-boot) \* |
+| [ARCH-08](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ARCH-08) | Limine cannot find the kernel | Repair proven | [wiki.archlinux.org](https://wiki.archlinux.org/title/Limine) \* |
+| [ARCH-09](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#ARCH-09) | Limine lists old snapshots | You repair it | [wiki.archlinux.org](https://wiki.archlinux.org/title/Limine) \* |
+
+## Debian, Ubuntu, Mint
+
+| | Problem | Help | Source |
+| --- | --- | --- | --- |
+| [DEB-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#DEB-01) | GRUB is damaged after another system was installed | Repair not tested | [debian.org](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html) \* |
+| [DEB-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#DEB-02) | A new kernel does not start | Repair not tested | [kernel-team.pages.debian.net](https://kernel-team.pages.debian.net/kernel-handbook/ch-initramfs.html) \* |
+| [DEB-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#DEB-03) | The initramfs is missing or wrong | Repair proven | [kernel-team.pages.debian.net](https://kernel-team.pages.debian.net/kernel-handbook/ch-initramfs.html) \* |
+| [DEB-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#DEB-04) | The initramfs cannot find the system disk | Repair not tested | [kernel-team.pages.debian.net](https://kernel-team.pages.debian.net/kernel-handbook/ch-initramfs.html) \* |
+| [DEB-05](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#DEB-05) | The root filesystem cannot be opened | Repair not tested | [debian.org](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html) \* |
+| [DEB-06](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#DEB-06) | The kernel was repaired but the menu is still wrong | Repair proven | [debian.org](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html) \* |
 
 ## Fedora Atomic and other OSTree systems
 
-| | Problem | Support | Source |
+| | Problem | Help | Source |
 | --- | --- | --- | --- |
-| OST-01 | The current deployment fails after an update | diagnose | [link](https://docs.fedoraproject.org/en-US/iot/applying-updates-UG/), not re-read |
-| OST-02 | The next start goes back to the broken deployment | diagnose | [link](https://docs.fedoraproject.org/en-US/iot/applying-updates-UG/), not re-read |
-| OST-03 | An older version than the previous one is needed | diagnose | [link](https://docs.fedoraproject.org/en-US/fedora-silverblue/_attachments/silverblue-cheatsheet.pdf), not re-read |
-| OST-04 | The rollback also ends in emergency mode | assisted | [link](https://discussion.fedoraproject.org/t/silverblue-rollback-fails-forced-into-emergency-mode/141293), not re-read |
+| [OST-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#OST-01) | The current deployment fails after an update | You repair it | [docs.fedoraproject.org](https://docs.fedoraproject.org/en-US/iot/applying-updates-UG/) \* |
+| [OST-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#OST-02) | The next start goes back to the broken deployment | You repair it | [docs.fedoraproject.org](https://docs.fedoraproject.org/en-US/iot/applying-updates-UG/) \* |
+| [OST-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#OST-03) | An older version than the previous one is needed | You repair it | [docs.fedoraproject.org](https://docs.fedoraproject.org/en-US/fedora-silverblue/_attachments/silverblue-cheatsheet.pdf) \* |
+| [OST-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#OST-04) | The rollback also ends in emergency mode | Repair not tested | [discussion.fedoraproject.org](https://discussion.fedoraproject.org/t/silverblue-rollback-fails-forced-into-emergency-mode/141293) \* |
 
-## Pop!_OS
+## Fedora, RHEL, Rocky, AlmaLinux
 
-| | Problem | Support | Source |
+| | Problem | Help | Source |
 | --- | --- | --- | --- |
-| POP-01 | systemd-boot is missing or damaged | assisted | [link](https://system76.com/support/bootloader/) |
-| POP-02 | The kernel is missing on the EFI partition | assisted | [link](https://system76.com/support/kernelstub/) |
-| POP-03 | The kernel options are wrong | assisted | [link](https://system76.com/support/kernelstub/) |
-| POP-04 | A new kernel does not start | assisted | [link](https://system76.com/support/kernelstub/) |
-| POP-05 | A BIOS installation does not start | assisted | [link](https://system76.com/support/bootloader/) |
+| [RPM-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#RPM-01) | GRUB's menu is missing or damaged | Repair proven | [fedoraproject.org](https://fedoraproject.org/wiki/GRUB_2) |
+| [RPM-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#RPM-02) | GRUB's start file on the EFI partition is wrong | Repair proven | [fedoraproject.org](https://fedoraproject.org/wiki/GRUB_2) |
+| [RPM-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#RPM-03) | shim or GRUB on the EFI partition is damaged | Repair not tested | [fedoraproject.org](https://fedoraproject.org/wiki/GRUB_2) |
+| [RPM-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#RPM-04) | The initramfs waits for a root device that does not exist | Repair not tested | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
+| [RPM-05](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#RPM-05) | The kernel waits for a missing swap or resume device | Repair not tested | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
+| [RPM-06](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#RPM-06) | Startup is stopped on purpose | Repair proven | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
+| [RPM-07](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#RPM-07) | Kernel, modules and initramfs do not belong together | Repair not tested | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
+| [RPM-08](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#RPM-08) | A new kernel does not work | Repair not tested | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
+| [RPM-09](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#RPM-09) | GRUB and its modules have different versions | Repair not tested | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-vm-boot-error) \* |
+| [RPM-10](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#RPM-10) | The /boot filesystem is damaged | Repair not tested | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-vm-boot-error) \* |
+
+## Gentoo
+
+| | Problem | Help | Source |
+| --- | --- | --- | --- |
+| [GEN-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#GEN-01) | VFS: Unable to mount root fs | Repair not tested | [wiki.gentoo.org](https://wiki.gentoo.org/wiki/Knowledge_Base:Unable_to_mount_root_fs) |
+| [GEN-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#GEN-02) | The root option is wrong | Repair not tested | [wiki.gentoo.org](https://wiki.gentoo.org/wiki/Knowledge_Base:Unable_to_mount_root_fs) |
+| [GEN-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#GEN-03) | The kernel has no matching initramfs | Repair not tested | [wiki.gentoo.org](https://wiki.gentoo.org/wiki/Knowledge_Base:Unable_to_mount_root_fs) |
+| [GEN-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#GEN-04) | The disk appears too late | You repair it | [wiki.gentoo.org](https://wiki.gentoo.org/wiki/Knowledge_Base:Unable_to_mount_root_fs) |
+
+## NixOS
+
+| | Problem | Help | Source |
+| --- | --- | --- | --- |
+| [NIX-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#NIX-01) | The newest generation fails | You repair it | [wiki.nixos.org](https://wiki.nixos.org/wiki/Bootloader) |
+| [NIX-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#NIX-02) | New generations do not appear in the menu | Repair not tested | [wiki.nixos.org](https://wiki.nixos.org/wiki/Bootloader) |
+| [NIX-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#NIX-03) | The EFI partition was replaced or its files are lost | You repair it | [wiki.nixos.org](https://wiki.nixos.org/wiki/Bootloader) |
+| [NIX-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#NIX-04) | The firmware lost the entry | Repair not tested | [wiki.nixos.org](https://wiki.nixos.org/wiki/Bootloader) |
+| [NIX-05](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#NIX-05) | Too many old generations fill the EFI partition | You repair it | [wiki.nixos.org](https://wiki.nixos.org/wiki/Bootloader) |
 
 ## openSUSE, SLES
 
-| | Problem | Support | Source |
+| | Problem | Help | Source |
 | --- | --- | --- | --- |
-| SUSE-01 | The system broke after an update or a change | diagnose | [link](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
-| SUSE-02 | Changes vanish, or the system is read-only | diagnose | [link](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
-| SUSE-03 | Rollback is not possible | diagnose | [link](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
-| SUSE-04 | Rollback did not restore everything | diagnose | [link](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
-| SUSE-05 | GRUB's configuration is broken | tested | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-vm-boot-error), not re-read |
-| SUSE-06 | Kernel and initramfs do not belong together | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
+| [SUSE-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#SUSE-01) | The system broke after an update or a change | You repair it | [doc.opensuse.org](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
+| [SUSE-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#SUSE-02) | Changes vanish, or the system is read-only | You repair it | [doc.opensuse.org](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
+| [SUSE-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#SUSE-03) | Rollback is not possible | You repair it | [doc.opensuse.org](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
+| [SUSE-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#SUSE-04) | Rollback did not restore everything | You repair it | [doc.opensuse.org](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
+| [SUSE-05](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#SUSE-05) | GRUB's configuration is broken | Repair proven | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-vm-boot-error) \* |
+| [SUSE-06](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#SUSE-06) | Kernel and initramfs do not belong together | Repair not tested | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
+
+## Pop!_OS
+
+| | Problem | Help | Source |
+| --- | --- | --- | --- |
+| [POP-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#POP-01) | systemd-boot is missing or damaged | Repair not tested | [system76.com](https://system76.com/support/bootloader/) |
+| [POP-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#POP-02) | The kernel is missing on the EFI partition | Repair not tested | [system76.com](https://system76.com/support/kernelstub/) |
+| [POP-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#POP-03) | The kernel options are wrong | Repair not tested | [system76.com](https://system76.com/support/kernelstub/) |
+| [POP-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#POP-04) | A new kernel does not start | Repair not tested | [system76.com](https://system76.com/support/kernelstub/) |
+| [POP-05](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#POP-05) | A BIOS installation does not start | Repair not tested | [system76.com](https://system76.com/support/bootloader/) |
 
 ## Windows
 
-| | Problem | Support | Source |
+| | Problem | Help | Source |
 | --- | --- | --- | --- |
-| WIN-01 | The boot configuration (BCD) is missing or damaged | handoff | [link](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting) |
-| WIN-02 | BOOTMGR is missing | handoff | [link](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting) |
-| WIN-03 | The MBR or boot sector is damaged | handoff | [link](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting) |
-| WIN-04 | The Windows files on the EFI partition are missing | handoff | [link](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bcdboot-command-line-options-techref-di) |
-| WIN-05 | The firmware has no entry for Windows | assisted | [link](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bcdboot-command-line-options-techref-di) |
-| WIN-06 | The boot configuration names the wrong partition | handoff | [link](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/stop-error-7b-or-inaccessible-boot-device-troubleshooting) |
-| WIN-07 | INACCESSIBLE_BOOT_DEVICE (0x7B) | handoff | [link](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/stop-error-7b-or-inaccessible-boot-device-troubleshooting) |
-| WIN-08 | winload or other system files are missing or damaged | handoff | [link](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting) |
-| WIN-09 | A registry file is damaged | handoff | [link](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting) |
-| WIN-10 | Startup Repair does not help, or Windows is hibernated | handoff | [link](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting) |
-| WIN-11 | The Windows filesystem is damaged | handoff | [link](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/stop-error-7b-or-inaccessible-boot-device-troubleshooting) |
+| [WIN-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-01) | The boot configuration (BCD) is missing or damaged | Its own recovery | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting) |
+| [WIN-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-02) | BOOTMGR is missing | Its own recovery | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting) |
+| [WIN-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-03) | The MBR or boot sector is damaged | Its own recovery | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting) |
+| [WIN-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-04) | The Windows files on the EFI partition are missing | Its own recovery | [learn.microsoft.com](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bcdboot-command-line-options-techref-di) |
+| [WIN-05](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-05) | The firmware has no entry for Windows | Repair not tested | [learn.microsoft.com](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bcdboot-command-line-options-techref-di) |
+| [WIN-06](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-06) | The boot configuration names the wrong partition | Its own recovery | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/stop-error-7b-or-inaccessible-boot-device-troubleshooting) |
+| [WIN-07](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-07) | INACCESSIBLE_BOOT_DEVICE (0x7B) | Its own recovery | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/stop-error-7b-or-inaccessible-boot-device-troubleshooting) |
+| [WIN-08](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-08) | winload or other system files are missing or damaged | Its own recovery | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting) |
+| [WIN-09](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-09) | A registry file is damaged | Its own recovery | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting) |
+| [WIN-10](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-10) | Startup Repair does not help, or Windows is hibernated | Its own recovery | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting) |
+| [WIN-11](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#WIN-11) | The Windows filesystem is damaged | Its own recovery | [learn.microsoft.com](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/stop-error-7b-or-inaccessible-boot-device-troubleshooting) |
+
+## macOS
+
+| | Problem | Help | Source |
+| --- | --- | --- | --- |
+| [MAC-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#MAC-01) | A folder with a question mark | Its own recovery | [support.apple.com](https://support.apple.com/en-us/102601) |
+| [MAC-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#MAC-02) | A circle with a line through it | Its own recovery | [support.apple.com](https://support.apple.com/en-us/102675) |
+| [MAC-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#MAC-03) | A globe with a warning sign | Its own recovery | [support.apple.com](https://support.apple.com/en-us/102518) |
+| [MAC-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#MAC-04) | A blank screen, or startup stops | Its own recovery | [support.apple.com](https://support.apple.com/guide/mac-help/mchlp2889/mac) \* |
+| [MAC-05](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#MAC-05) | The startup disk has errors | Its own recovery | [support.apple.com](https://support.apple.com/en-us/102518) |
+| [MAC-06](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#MAC-06) | A lock and a password field | Its own recovery | [support.apple.com](https://support.apple.com/en-us/102675) |
+| [MAC-07](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#MAC-07) | A Mac with T2 does not start from a stick | Its own recovery | [support.apple.com](https://support.apple.com/en-us/101578) |
+| [MAC-08](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#MAC-08) | Apple silicon refuses its boot chain | Its own recovery | [support.apple.com](https://support.apple.com/guide/security/boot-process-secac71d5623/web) \* |
+| [MAC-09](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#MAC-09) | Recovery does not start | Its own recovery | [support.apple.com](https://support.apple.com/en-us/102518) |
+| [MAC-10](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#MAC-10) | The firmware must be recovered | Its own recovery | [support.apple.com](https://support.apple.com/en-us/108900) |
+| [MAC-11](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#MAC-11) | Restore instead of Revive | Its own recovery | [support.apple.com](https://support.apple.com/en-us/108900) |
+
+## ChromeOS
+
+| | Problem | Help | Source |
+| --- | --- | --- | --- |
+| [CHR-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#CHR-01) | ChromeOS is missing or damaged | Its own recovery | [support.google.com](https://support.google.com/chromebook/answer/1080595) |
+| [CHR-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#CHR-02) | Recovery over the internet | Its own recovery | [support.google.com](https://support.google.com/chromebook/answer/1080595) |
+| [CHR-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#CHR-03) | Recovery with a stick | Its own recovery | [support.google.com](https://support.google.com/chromebook/answer/1080595) |
+| [CHR-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#CHR-04) | Files must be kept | Its own recovery | [support.google.com](https://support.google.com/chromebook/answer/1080595) |
+| [CHR-05](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#CHR-05) | An old Chromebook cannot be recovered | Its own recovery | [support.google.com](https://support.google.com/chromebook/answer/1080595) |
+
+## FreeBSD
+
+| | Problem | Help | Source |
+| --- | --- | --- | --- |
+| [BSD-01](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#BSD-01) | The loader cannot find the kernel | Its own recovery | [docs.freebsd.org](https://docs.freebsd.org/en/books/handbook/boot/) |
+| [BSD-02](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#BSD-02) | A new kernel fails | Its own recovery | [docs.freebsd.org](https://docs.freebsd.org/en/books/handbook/boot/) |
+| [BSD-03](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#BSD-03) | A module or loader setting is wrong | Its own recovery | [docs.freebsd.org](https://docs.freebsd.org/en/books/handbook/boot/) |
+| [BSD-04](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#BSD-04) | The root filesystem cannot be mounted | Its own recovery | [docs.freebsd.org](https://docs.freebsd.org/en/books/handbook/boot/) \* |
+| [BSD-05](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#BSD-05) | UFS errors stop in single-user mode | Its own recovery | [docs.freebsd.org](https://docs.freebsd.org/en/books/handbook/boot/) |
+| [BSD-06](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#BSD-06) | A startup setting stops the system | Its own recovery | [docs.freebsd.org](https://docs.freebsd.org/en/books/handbook/boot/) |
+| [BSD-07](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/#BSD-07) | The wrong ZFS boot environment is active | Its own recovery | [wiki.freebsd.org](https://wiki.freebsd.org/NewZfsBootEnvMgmtLibAndTool) \* |

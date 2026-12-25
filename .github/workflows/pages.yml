@@ -2,7 +2,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: [README.md, llms.txt, "docs/**", "src/rescuekit/playbooks/**", scripts/build_site.py, .github/workflows/pages.yml]
+    paths: [README.md, llms.txt, "docs/**", "src/rescuekit/playbooks/**", "scripts/**", .github/workflows/pages.yml]
   workflow_dispatch:
 permissions:
   contents: read
