@@ -20,6 +20,7 @@ person at the keyboard  -->  approval (root)  --writes-->  one disk, then locked
 | udev rule and `rescue-lockdown.service` | Any write, also to a disk plugged in later | `10-rescue-lock.rules`, `disks/devices.py` |
 | Fixed list of read operations | Shell strings, secrets, paths outside the system | `broker/readers.py` |
 | Frozen proposal with a digest | A command that changes after you read it | `repair/proposals.py` |
+| Rules that refuse a harmful repair | Wiping a device with data, or a repair for another system | `repair/safeguards.py` |
 | Typed disk ID, identity check, backup | The wrong disk | `repair/approval.py` |
 | systemd unit with a device allow list | An approved command writing anywhere else | `repair/sandbox.py` |
 | Agent policy files | A second layer only | `rescuebuild/image/policies.py` |

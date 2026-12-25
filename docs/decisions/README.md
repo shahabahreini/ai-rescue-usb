@@ -13,3 +13,4 @@ in emulated virtual machines, unless a file says otherwise.
 | [0006](0006-model-on-the-iso.md) | Can a large model be a plain file on the ISO? |
 | [0007](0007-local-model-choice.md) | Which local model is best? |
 | [0008](0008-login-on-a-console.md) | Can a person log in to each agent without a browser? |
+| [0009](0009-startup-faults.md) | Which startup problems are covered, and how was that proven? |

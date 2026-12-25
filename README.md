@@ -38,6 +38,13 @@ uv run rescue-build run out/<image>.iso            # try it in a virtual machine
 Start the broken PC from the stick. The menu opens by itself. The [user guide](docs/user-guide.md)
 explains each step.
 
+## What it recognises
+
+114 startup problems of Linux distributions, Windows, macOS, FreeBSD and ChromeOS, from firmware to
+login. 20 of them were broken, found and repaired in virtual machines. For the others the tool explains the
+repair, or the way to the system's own recovery. [The list](docs/startup-problems.md) says which is
+which. No tool repairs every fault: for an unknown one it narrows down the cause.
+
 ## Develop
 
 ```sh
@@ -45,6 +52,7 @@ uv run pytest                       # unit and interface tests, a few seconds
 uv run ruff check src tests container && uv run mypy
 uv run rescue-build build --config configs/dev.toml
 uv run rescue-build test out/rescue-usb-dev-*.iso     # needs QEMU
+uv run rescue-build test out/rescue-usb-dev-*.iso --suite systems   # break, repair and start real systems
 ```
 
 [Architecture](docs/architecture.md) describes the parts and where to add things.
