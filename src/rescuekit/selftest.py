@@ -236,12 +236,13 @@ def check_storage(scenario: dict[str, Any]) -> str:
         save_credential(codex, "test-key")
         lock_storage()
         _expect(not unlocked_devices(), "the stick stayed writable")
-    try:
-        unlock_storage("wrong passphrase")
-    except RescueError:
-        pass
-    else:
-        raise RescueError("a wrong passphrase was accepted")
+    for _ in range(3):
+        try:
+            unlock_storage("wrong passphrase")
+        except RescueError as error:
+            _expect("No key available" in str(error), f"wrong passphrase: {error}")
+        else:
+            raise RescueError("a wrong passphrase was accepted")
     unlock_storage(scenario["passphrase"])
     _expect(environment_for(codex) == {codex.key_variable: "test-key"}, "the key was not saved")
     _expect(environment_for(opencode) == {}, "an agent received the key of another one")

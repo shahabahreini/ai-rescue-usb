@@ -2,13 +2,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Additional terms (credit and origin): see NOTICE
 
+import json
 from dataclasses import replace
 
 import pytest
+from conftest import lsblk_json
 
 from rescuekit.core.errors import RefusedError
 from rescuekit.disks.devices import get_device
 from rescuekit.disks.mounts import FILESYSTEMS, mount_options_for, mount_read_only
+from rescuekit.disks.storage import find_storage
 from rescuekit.disks.unlock import open_encrypted
 
 
@@ -50,3 +53,17 @@ def test_a_passphrase_never_appears_in_arguments(commands):
     assert not any("correct horse" in " ".join(call) for call in commands.calls)
     assert "correct horse" in commands.stdin
     assert "--readonly" in commands.ran("cryptsetup")[0]
+
+
+def test_the_stick_partition_is_found_while_udev_is_busy(commands):
+    tree = json.loads(lsblk_json())
+    stick = next(node for node in tree["blockdevices"] if node["name"] == "sdd")
+    new = {"path": "/dev/sdd3", "name": "sdd3", "label": None, "fstype": None}
+    stick["children"].append({**stick["children"][0], **new})
+    commands.on("lsblk", output=json.dumps(tree))
+    assert find_storage() is None
+    commands.on("blkid", "--probe", output="RESCUE-DATA\n")
+    found = find_storage()
+    assert found is not None
+    assert found.path == "/dev/sdd3"
+    assert all(call[-1] == "/dev/sdd3" for call in commands.ran("blkid"))

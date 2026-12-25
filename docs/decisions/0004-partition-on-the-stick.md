@@ -17,6 +17,7 @@ macOS, which cannot create it. Ventoy is not needed.
 was "in use". The whole stick and its first partition have the same filesystem ID, so Archiso mounts one or
 the other. With less than about 3.5 GB of free memory it stays mounted, and nothing can claim a partition
 of a stick that is mounted as a whole. The partition is now always opened through a loop device, and a test
-mounts the whole stick on purpose.
+mounts the whole stick on purpose. The partition's label is read from the partition, because udev does not
+know it for a moment after each failed try.
 
 **Not tested:** a physical stick.

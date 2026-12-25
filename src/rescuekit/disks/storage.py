@@ -29,9 +29,15 @@ MIN_PASSPHRASE = 8
 def find_storage() -> BlockDevice | None:
     devices = list_block_devices()
     boot = find_boot_device(devices)
-    return next(
-        (d for d in devices if d.label == DATA_LABEL and boot and boot.path in d.parents), None
-    )
+    partitions = [d for d in devices if boot and boot.path in d.parents]
+    return next((d for d in partitions if _label(d) == DATA_LABEL), None)
+
+
+def _label(device: BlockDevice) -> str:
+    """Read from the partition itself. lsblk asks udev, which knows no label for a moment after
+    each change, such as a failed try to open the partition."""
+    probe = ["blkid", "--probe", "--match-tag", "LABEL", "--output", "value", device.path]
+    return device.label or run_command(probe).stdout.strip()
 
 
 def _start_of_free_space(disk: str) -> int:

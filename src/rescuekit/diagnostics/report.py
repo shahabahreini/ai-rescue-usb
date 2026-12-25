@@ -52,6 +52,8 @@ def current_redactor() -> Redactor:
 
 
 def collect_report(progress: Callable[[str], None] = lambda _key: None) -> DiagnosticReport:
+    # Just after a repair, udev may not know yet what is on the disks.
+    run_command(["udevadm", "settle", "--timeout=20"])
     sections = []
     for key in COLLECTORS:
         progress(key)
