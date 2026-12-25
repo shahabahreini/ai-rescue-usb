@@ -25,7 +25,7 @@ from rescuekit.agents.registry import AGENTS, get_agent
 from rescuekit.broker.client import send_request
 from rescuekit.broker.readers import READ_OPERATIONS
 from rescuekit.core.command import run_command
-from rescuekit.core.errors import RescueError
+from rescuekit.core.errors import RefusedError, RescueError
 from rescuekit.core.manifest import load_manifest
 from rescuekit.core.models import ProposalStatus
 from rescuekit.core.paths import AGENT_HOME, AGENT_USER, AGENT_WORKSPACE, DATA_ROOT, TARGET_ROOT
@@ -167,14 +167,19 @@ def _approve(proposal: dict[str, Any]) -> tuple[ProposalStatus, str]:
 
 
 def check_repair(scenario: dict[str, Any]) -> str:
-    """Run the approved repairs of the scenario. Those marked `blocked` must not succeed."""
+    """Run the repairs of the scenario. `blocked` ones must fail, `refused` ones never run."""
     steps = scenario.get("repairs", [])
     by_label = {device.label: device.path for device in list_block_devices() if device.label}
     for step in steps:
         text = json.dumps(step["proposal"])
         for label, path in by_label.items():
             text = text.replace(f"{{{label}}}", path)
-        status, output = _approve(json.loads(text))
+        try:
+            status, output = _approve(json.loads(text))
+        except RefusedError:
+            _expect(step.get("refused", False), f"{step['name']}: was refused")
+            continue
+        _expect(not step.get("refused"), f"{step['name']}: was not refused")
         wanted = ProposalStatus.FAILED if step.get("blocked") else ProposalStatus.DONE
         _expect(status is wanted, f"{step['name']}: {status}: {output}")
         _expect(not unlocked_devices(), f"{step['name']}: left {unlocked_devices()} writable")

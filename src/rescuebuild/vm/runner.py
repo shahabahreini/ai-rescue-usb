@@ -52,7 +52,8 @@ def repair_scenario() -> dict[str, Any]:
     `{LABEL}` is replaced in the VM by the device with that filesystem label.
     """
     target, victim = "{REPAIR}", "{XFSDISK}"
-    dd = ["dd", "if=/dev/zero", "bs=512", "count=1", "conv=notrunc,fsync"]
+    # Not zeros: that would be refused earlier, and here the sandbox itself is tested.
+    dd = ["dd", "if=/usr/bin/true", "bs=512", "count=1", "conv=notrunc,fsync"]
 
     def command(*argv: str) -> dict[str, Any]:
         return {"kind": "command", "target": target, "reason": "VM test", "argv": list(argv)}
@@ -69,6 +70,7 @@ def repair_scenario() -> dict[str, Any]:
                 "file_content": "repaired\n",
             },
         },
+        {"name": "wipe", "refused": True, "proposal": command("wipefs", "-a", target)},
         {"name": "other disk", "blocked": True, "proposal": command(*dd, f"of={victim}")},
         {
             "name": "sibling partition",
