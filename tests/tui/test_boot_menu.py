@@ -6,6 +6,7 @@ from rescuekit.disks.devices import lockdown
 from rescuekit.repair import approval, proposals
 from rescuekit.repair.proposals import ProposalStore
 from rescuekit.tui import app as boot
+from rescuekit.tui.theme import CONSOLE_THEME, DESKTOP_THEME
 from rescuekit.tui.views import assistant
 
 GOOD = {
@@ -154,3 +155,17 @@ async def test_describing_the_screen_finds_known_problems(menu):
         findings = menu.query_one("#findings", OptionList)
         titles = [str(option.prompt) for option in findings.options]
         assert any("GRUB stops at 'grub rescue>'" in title for title in titles)
+
+
+def _luminance(colour):
+    parts = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    red, green, blue = (p / 12.92 if p <= 0.04 else ((p + 0.055) / 1.055) ** 2.4 for p in parts)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+@pytest.mark.parametrize("theme", [CONSOLE_THEME, DESKTOP_THEME], ids=lambda theme: theme.name)
+def test_severities_are_readable_on_the_selected_line(theme):
+    below = _luminance(theme.variables["block-cursor-background"])
+    for colour in (theme.warning, theme.error, theme.success, theme.primary):
+        above = _luminance(colour)
+        assert (max(above, below) + 0.05) / (min(above, below) + 0.05) >= 3

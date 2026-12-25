@@ -22,12 +22,13 @@ CONSOLE_THEME = Theme(
     error="#ff5555",
     dark=True,
     variables={
-        "block-cursor-background": "#00aaaa",
+        # Dark, because the coloured severities must stay readable on the selected line.
+        "block-cursor-background": "#0000aa",
         "block-cursor-text-style": "none",  # the console shows bold black as grey
         "block-cursor-blurred-text-style": "none",
-        "block-cursor-foreground": "#000000",
-        "block-cursor-blurred-background": "#0000aa",
-        "block-cursor-blurred-foreground": "#ffffff",
+        "block-cursor-foreground": "#ffffff",
+        "block-cursor-blurred-background": "#00aaaa",
+        "block-cursor-blurred-foreground": "#000000",
         "footer-background": "#0000aa",
         "footer-foreground": "#ffffff",
         "footer-key-foreground": "#ffff55",
@@ -55,9 +56,9 @@ DESKTOP_THEME = Theme(
     error="#e57368",
     dark=True,
     variables={
-        "block-cursor-background": "#6cb6c9",
-        "block-cursor-foreground": "#12181b",
-        "block-cursor-blurred-background": "#2f424a",
+        "block-cursor-background": "#1f4e5f",
+        "block-cursor-foreground": "#ffffff",
+        "block-cursor-blurred-background": "#223037",
         "block-cursor-blurred-foreground": "#dfe5e8",
         "footer-background": "#223037",
         "footer-key-foreground": "#e8b84b",
