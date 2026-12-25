@@ -15,6 +15,7 @@ Repair = dict[str, Any]
 class BootFault:
     name: str
     finding: str  # part of the title; empty when nothing may be reported
+    playbook: str = ""  # the catalogue entry it must lead to
     repairs: tuple[Repair, ...] = ()
 
     @property
@@ -58,34 +59,35 @@ _KERNEL = _inside("install", "-m644", "{KERNEL}", "/boot/vmlinuz-linux")
 _NO_MENU = "GRUB has no menu file"
 _NO_IMAGE = "no initramfs"
 _BOTH = (
-    BootFault("config-missing", _NO_MENU, (_MENU,)),
-    BootFault("config-cut", "GRUB's menu file is empty or damaged", (_MENU,)),
-    BootFault("config-uuid", "GRUB looks for a disk that does not exist", (_MENU,)),
-    BootFault("initramfs-missing", _NO_IMAGE, (_INITRAMFS,)),
-    BootFault("initramfs-damaged", "initramfs-linux.img is empty", (_INITRAMFS,)),
-    BootFault("initramfs-other", "belongs to another kernel", (_INITRAMFS,)),
-    BootFault("kernel-missing", "no kernel in /boot", (_KERNEL,)),
-    BootFault("kernel-damaged", "vmlinuz-linux is damaged", (_KERNEL,)),
+    BootFault("config-missing", _NO_MENU, "ARCH-01", (_MENU,)),
+    BootFault("config-cut", "GRUB's menu file is empty or damaged", "ARCH-01", (_MENU,)),
+    BootFault("config-uuid", "GRUB looks for a disk that does not exist", "ARCH-05", (_MENU,)),
+    BootFault("initramfs-missing", _NO_IMAGE, "LX-02", (_INITRAMFS,)),
+    BootFault("initramfs-damaged", "initramfs-linux.img is empty", "LX-02", (_INITRAMFS,)),
+    BootFault("initramfs-other", "belongs to another kernel", "LX-02", (_INITRAMFS,)),
+    BootFault("kernel-missing", "no kernel in /boot", "LX-02", (_KERNEL,)),
+    BootFault("kernel-damaged", "vmlinuz-linux is damaged", "LX-02", (_KERNEL,)),
     BootFault(
         "fstab-uuid",
         "fstab mounts /home from a missing device",
+        "LX-03",
         (_write("{ROOT}", "/etc/fstab", "{FSTAB}"),),
     ),
 )
 _GRUB: dict[str, tuple[BootFault, ...]] = {
     "bios": (
         healthy(),
-        BootFault("boot-sector", "no boot code", (_GRUB_BIOS,)),
-        BootFault("core-image", "core on", (_GRUB_BIOS,)),
-        BootFault("grub-files", "files for i386-pc are missing", (_GRUB_BIOS,)),
+        BootFault("boot-sector", "no boot code", "ARCH-01", (_GRUB_BIOS,)),
+        BootFault("core-image", "core on", "ARCH-01", (_GRUB_BIOS,)),
+        BootFault("grub-files", "files for i386-pc are missing", "ARCH-01", (_GRUB_BIOS,)),
         # UEFI firmware repairs this by itself, from the copy at the end of the disk.
-        BootFault("partition-table", "partition table at the start", (_TABLE,)),
+        BootFault("partition-table", "partition table at the start", "FW-09", (_TABLE,)),
         *_BOTH,
     ),
     "uefi": (
         healthy(),
-        BootFault("efi-loader", "has no boot loader", (_GRUB_EFI, _EFI_ENTRY)),
-        BootFault("efi-entry", "no boot entry", (_EFI_ENTRY,)),
+        BootFault("efi-loader", "has no boot loader", "FW-08", (_GRUB_EFI, _EFI_ENTRY)),
+        BootFault("efi-entry", "no boot entry", "FW-01", (_EFI_ENTRY,)),
         *_BOTH,
     ),
 }
@@ -116,61 +118,76 @@ _SYSTEMS: dict[str, tuple[BootFault, ...]] = {
         BootFault(
             "debian.initramfs-missing",
             _NO_IMAGE,
+            "DEB-03",
             (_inside("update-initramfs", "-c", "-k", "{VERSION}"),),
         ),
-        BootFault("debian.config-missing", _NO_MENU, (_MENU,)),
+        BootFault("debian.config-missing", _NO_MENU, "DEB-06", (_MENU,)),
         BootFault(
             "debian.init-empty",
             "missing or empty",
+            "LX-11",
             (_inside("apt-get", "update", network=True), _inside(*_APT, network=True)),
         ),
         healthy("suse"),
         BootFault(
             "suse.initramfs-missing",
             _NO_IMAGE,
+            "LX-02",
             (_inside("dracut", "--force", "/boot/initrd-{VERSION}", "{VERSION}"),),
         ),
         BootFault(
             "suse.config-missing",
             _NO_MENU,
+            "SUSE-05",
             (_inside("grub2-mkconfig", "-o", "/boot/grub2/grub.cfg"),),
         ),
         healthy("alpine"),
-        BootFault("alpine.initramfs-missing", _NO_IMAGE, (_inside("mkinitfs", "{VERSION}"),)),
-        BootFault("alpine.config-missing", _NO_MENU, (_MENU,)),
+        BootFault(
+            "alpine.initramfs-missing", _NO_IMAGE, "ALP-01", (_inside("mkinitfs", "{VERSION}"),)
+        ),
+        BootFault("alpine.config-missing", _NO_MENU, "ARCH-01", (_MENU,)),
         healthy("encrypted"),
         BootFault(
-            "encrypted.initramfs-missing", _NO_IMAGE, (_inside("mkinitcpio", "-P", **_ENCRYPTED),)
+            "encrypted.initramfs-missing",
+            _NO_IMAGE,
+            "LX-02",
+            (_inside("mkinitcpio", "-P", **_ENCRYPTED),),
         ),
         BootFault(
             "encrypted.config-missing",
             _NO_MENU,
+            "ARCH-01",
             (_inside("grub-mkconfig", "-o", "/boot/grub/grub.cfg", **_ENCRYPTED),),
         ),
-        BootFault("lib-link", "/lib does not exist", (_inside("ln", "-s", "usr/lib", "/lib"),)),
+        BootFault(
+            "lib-link", "/lib does not exist", "LX-09", (_inside("ln", "-s", "usr/lib", "/lib"),)
+        ),
     ),
     "uefi": (
         healthy("fedora"),
         BootFault(
             "fedora.stub-uuid",
             "start file EFI/fedora/grub.cfg",
+            "RPM-02",
             (_write("{ESP}", "/EFI/fedora/grub.cfg", _FEDORA_STUB),),
         ),
-        BootFault("fedora.entries-missing", "menu has no entries", (_FEDORA_ENTRY,)),
-        BootFault("fedora.entry-root", _GONE_DISK, (_FEDORA_ENTRY,)),
-        BootFault("fedora.entry-break", "stops startup on purpose", (_FEDORA_ENTRY,)),
+        BootFault("fedora.entries-missing", "menu has no entries", "RPM-01", (_FEDORA_ENTRY,)),
+        BootFault("fedora.entry-root", _GONE_DISK, "LX-01", (_FEDORA_ENTRY,)),
+        BootFault("fedora.entry-break", "stops startup on purpose", "RPM-06", (_FEDORA_ENTRY,)),
         BootFault(
             "fedora.initramfs-missing",
             _NO_IMAGE,
+            "LX-02",
             (_inside("dracut", "--force", "/boot/initramfs-{VERSION}.img", "{VERSION}"),),
         ),
         healthy("btrfs"),
-        BootFault("btrfs.initramfs-missing", _NO_IMAGE, (_INITRAMFS,)),
-        BootFault("btrfs.config-missing", _NO_MENU, (_MENU,)),
+        BootFault("btrfs.initramfs-missing", _NO_IMAGE, "LX-02", (_INITRAMFS,)),
+        BootFault("btrfs.config-missing", _NO_MENU, "ARCH-01", (_MENU,)),
         healthy("sdboot"),
         BootFault(
             "sdboot.loader-missing",
             "has no boot loader",
+            "FW-08",
             (
                 _inside(
                     *("bootctl", "--path=/boot", "--no-variables", "install"),
@@ -179,11 +196,13 @@ _SYSTEMS: dict[str, tuple[BootFault, ...]] = {
                 ),
             ),
         ),
-        BootFault("sdboot.entries-missing", "has no entry for", (_SYSTEMD_ENTRY,)),
-        BootFault("sdboot.entry-path", _GONE_FILE, (_SYSTEMD_ENTRY,)),
-        BootFault("sdboot.entry-root", _GONE_DISK, (_SYSTEMD_ENTRY,)),
+        BootFault("sdboot.entries-missing", "has no entry for", "ARCH-06", (_SYSTEMD_ENTRY,)),
+        BootFault("sdboot.entry-path", _GONE_FILE, "ARCH-07", (_SYSTEMD_ENTRY,)),
+        BootFault("sdboot.entry-root", _GONE_DISK, "LX-01", (_SYSTEMD_ENTRY,)),
         healthy("limine"),
-        BootFault("limine.limine-path", _GONE_FILE, (_write("{ESP}", "/limine.conf", _LIMINE),)),
+        BootFault(
+            "limine.limine-path", _GONE_FILE, "ARCH-08", (_write("{ESP}", "/limine.conf", _LIMINE),)
+        ),
     ),
 }
 FAULTS = {"grub": _GRUB, "systems": _SYSTEMS}
@@ -195,6 +214,7 @@ def boot_scenario(faults: tuple[BootFault, ...], passphrase: str) -> dict[str, A
         {
             "name": fault.name,
             "finding": fault.finding,
+            "playbook": fault.playbook,
             "repairs": list(fault.repairs),
             "serial": f"TESTDISK{number:04d}",
         }

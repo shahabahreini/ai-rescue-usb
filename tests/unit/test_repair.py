@@ -227,8 +227,8 @@ def test_a_file_needs_a_filesystem_as_target(store):
 @pytest.mark.parametrize(
     ("argv", "erases"),
     [
-        (["wipefs", "-a", "/dev/sda2"], True),
-        (["mkfs.ext4", "/dev/sda2"], True),
+        (["sgdisk", "--move-second-header", "/dev/sda"], True),
+        (["dd", "if=/root/boot-sector", "of=/dev/sda"], True),
         (["e2fsck", "-p", "/dev/sda2"], False),
     ],
 )
@@ -238,7 +238,7 @@ def test_erasing_commands_get_a_warning(store, argv, erases):
 
 
 def test_an_erasing_command_needs_an_extra_word(store, backups):
-    argv = ["wipefs", "-a", "/dev/sda2"]
+    argv = ["sgdisk", "--move-second-header", "/dev/sda2"]
     with pytest.raises(RefusedError, match="does not match"):
         approve(store, argv=argv)
     assert approve(store, "erase 9abc", argv=argv).status is ProposalStatus.DONE

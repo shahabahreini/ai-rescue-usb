@@ -123,7 +123,8 @@ def check_menu(check: LinuxCheck) -> None:
             if not entry.file(check.root, name, check.system.subvolume):
                 title = "The boot menu names a file that does not exist"
                 detail = f"{name} in {entry.source} ({entry.title})"
-                check.add(warning(title, detail, "ARCH-07"))
+                playbook = "ARCH-08" if "limine" in str(entry.source) else "ARCH-07"
+                check.add(warning(title, detail, playbook))
         for option, spec in _device_options(entry.options):
             if not _known(check, spec):
                 detail = f"{option}={spec} in {entry.source} ({entry.title})"
@@ -308,7 +309,7 @@ def check_initramfs(check: LinuxCheck, kernels: dict[Path, str]) -> None:
     if kernels and not images and not named and check.family not in _NO_BOOT_FILES:
         text = check.rebuild(next(iter(kernels.values())))
         finding = warning if check.family is not Family.GENTOO else info
-        check.add(finding("There is no initramfs in /boot", f"Build it: {text}", "LX-02"))
+        check.add(finding("There is no initramfs in /boot", f"Build it: {text}", "GEN-03"))
         return
     read: dict[Path, Initramfs] = {}
     checked: set[Path] = set()
@@ -326,7 +327,7 @@ def check_initramfs(check: LinuxCheck, kernels: dict[Path, str]) -> None:
             except (DamagedError, OSError) as error:
                 title = f"{path.name} is empty or damaged"
                 detail = f"{error} Build it again: {check.rebuild(version)}"
-                check.add(warning(title, detail, "LX-02"))
+                check.add(warning(title, detail, "GEN-03"))
                 continue
             _check_contents(check, path, read[path], version)
 

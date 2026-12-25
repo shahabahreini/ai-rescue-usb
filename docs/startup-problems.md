@@ -4,8 +4,8 @@ Made from `src/rescuekit/playbooks/` by `scripts/list_problems.py`. Do not edit 
 
 | Support | Meaning | Problems |
 | --- | --- | --- |
-| tested | found and repaired in virtual machines, and the system started afterwards | 0 |
-| assisted | found or explained, with a repair that was not tested | 57 |
+| tested | at least one form was found and repaired in a virtual machine, and the system then started | 20 |
+| assisted | found or explained, with a repair that was not tested | 37 |
 | diagnose | found or explained; you do the repair | 24 |
 | handoff | explained; the system's own recovery repairs it | 33 |
 
@@ -15,7 +15,7 @@ Made from `src/rescuekit/playbooks/` by `scripts/list_problems.py`. Do not edit 
 
 | | Problem | Support | Source |
 | --- | --- | --- | --- |
-| ALP-01 | The initramfs is missing or wrong | assisted | [link](https://wiki.alpinelinux.org/wiki/Initramfs_init), not re-read |
+| ALP-01 | The initramfs is missing or wrong | tested | [link](https://wiki.alpinelinux.org/wiki/Initramfs_init), not re-read |
 | ALP-02 | The initramfs cannot open a Btrfs root | assisted | [link](https://wiki.alpinelinux.org/wiki/Btrfs), not re-read |
 | ALP-03 | Btrfs volumes are not found later in startup | assisted | [link](https://wiki.alpinelinux.org/wiki/Btrfs), not re-read |
 | ALP-04 | Settings or packages vanish after a restart | diagnose | [link](https://wiki.alpinelinux.org/wiki/Diskless_Mode), not re-read |
@@ -28,14 +28,14 @@ Made from `src/rescuekit/playbooks/` by `scripts/list_problems.py`. Do not edit 
 
 | | Problem | Support | Source |
 | --- | --- | --- | --- |
-| ARCH-01 | GRUB stops at 'grub rescue>' | assisted | [link](https://wiki.archlinux.org/title/GRUB), not re-read |
+| ARCH-01 | GRUB stops at 'grub rescue>' | tested | [link](https://wiki.archlinux.org/title/GRUB), not re-read |
 | ARCH-02 | grub-mkconfig fails inside the system | assisted | [link](https://wiki.archlinux.org/title/GRUB), not re-read |
 | ARCH-03 | The initramfs lacks drivers after a move to other hardware | assisted | [link](https://wiki.archlinux.org/title/Mkinitcpio), not re-read |
 | ARCH-04 | No keyboard for the passphrase | assisted | [link](https://wiki.archlinux.org/title/Mkinitcpio), not re-read |
-| ARCH-05 | The root= option is wrong | assisted | [link](https://wiki.archlinux.org/title/Mkinitcpio), not re-read |
-| ARCH-06 | The boot loader has no entry for the system | assisted | [link](https://wiki.archlinux.org/title/Systemd-boot), not re-read |
-| ARCH-07 | The boot loader cannot open the kernel | assisted | [link](https://wiki.archlinux.org/title/Systemd-boot), not re-read |
-| ARCH-08 | Limine cannot find the kernel | assisted | [link](https://wiki.archlinux.org/title/Limine), not re-read |
+| ARCH-05 | The root= option is wrong | tested | [link](https://wiki.archlinux.org/title/Mkinitcpio), not re-read |
+| ARCH-06 | The boot loader has no entry for the system | tested | [link](https://wiki.archlinux.org/title/Systemd-boot), not re-read |
+| ARCH-07 | The boot loader cannot open the kernel | tested | [link](https://wiki.archlinux.org/title/Systemd-boot), not re-read |
+| ARCH-08 | Limine cannot find the kernel | tested | [link](https://wiki.archlinux.org/title/Limine), not re-read |
 | ARCH-09 | Limine lists old snapshots | diagnose | [link](https://wiki.archlinux.org/title/Limine), not re-read |
 
 ## ChromeOS
@@ -54,21 +54,21 @@ Made from `src/rescuekit/playbooks/` by `scripts/list_problems.py`. Do not edit 
 | --- | --- | --- | --- |
 | DEB-01 | GRUB is damaged after another system was installed | assisted | [link](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html), not re-read |
 | DEB-02 | A new kernel does not start | assisted | [link](https://kernel-team.pages.debian.net/kernel-handbook/ch-initramfs.html), not re-read |
-| DEB-03 | The initramfs is missing or wrong | assisted | [link](https://kernel-team.pages.debian.net/kernel-handbook/ch-initramfs.html), not re-read |
+| DEB-03 | The initramfs is missing or wrong | tested | [link](https://kernel-team.pages.debian.net/kernel-handbook/ch-initramfs.html), not re-read |
 | DEB-04 | The initramfs cannot find the system disk | assisted | [link](https://kernel-team.pages.debian.net/kernel-handbook/ch-initramfs.html), not re-read |
 | DEB-05 | The root filesystem cannot be opened | assisted | [link](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html), not re-read |
-| DEB-06 | The kernel was repaired but the menu is still wrong | assisted | [link](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html), not re-read |
+| DEB-06 | The kernel was repaired but the menu is still wrong | tested | [link](https://www.debian.org/doc/manuals/debian-reference/ch03.en.html), not re-read |
 
 ## Fedora, RHEL, Rocky, AlmaLinux
 
 | | Problem | Support | Source |
 | --- | --- | --- | --- |
-| RPM-01 | GRUB's menu is missing or damaged | assisted | [link](https://fedoraproject.org/wiki/GRUB_2) |
-| RPM-02 | GRUB's start file on the EFI partition is wrong | assisted | [link](https://fedoraproject.org/wiki/GRUB_2) |
+| RPM-01 | GRUB's menu is missing or damaged | tested | [link](https://fedoraproject.org/wiki/GRUB_2) |
+| RPM-02 | GRUB's start file on the EFI partition is wrong | tested | [link](https://fedoraproject.org/wiki/GRUB_2) |
 | RPM-03 | shim or GRUB on the EFI partition is damaged | assisted | [link](https://fedoraproject.org/wiki/GRUB_2) |
 | RPM-04 | The initramfs waits for a root device that does not exist | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
 | RPM-05 | The kernel waits for a missing swap or resume device | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
-| RPM-06 | Startup is stopped on purpose | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
+| RPM-06 | Startup is stopped on purpose | tested | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
 | RPM-07 | Kernel, modules and initramfs do not belong together | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
 | RPM-08 | A new kernel does not work | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
 | RPM-09 | GRUB and its modules have different versions | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-vm-boot-error), not re-read |
@@ -78,15 +78,15 @@ Made from `src/rescuekit/playbooks/` by `scripts/list_problems.py`. Do not edit 
 
 | | Problem | Support | Source |
 | --- | --- | --- | --- |
-| FW-01 | The firmware has no entry for the system, or the entry names a missing file | assisted | [link](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface), not re-read |
+| FW-01 | The firmware has no entry for the system, or the entry names a missing file | tested | [link](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface), not re-read |
 | FW-02 | The wrong system starts | assisted | [link](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface), not re-read |
 | FW-03 | The rescue stick was started in the other mode | diagnose | [link](https://wiki.archlinux.org/title/Systemd-boot), not re-read |
 | FW-04 | The firmware ignores the boot entries | assisted | [link](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface), not re-read |
 | FW-05 | The boot loader is for another kind of firmware | assisted | [link](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface), not re-read |
 | FW-06 | Secure Boot refuses a file | diagnose | [link](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface/Secure_Boot), not re-read |
 | FW-07 | The disk or its entries vanish with the firmware's Fast Boot | diagnose | [link](https://wiki.archlinux.org/title/Systemd-boot), not re-read |
-| FW-08 | The EFI partition is missing, damaged, full or mounted in the wrong place | assisted | [link](https://wiki.archlinux.org/title/EFI_system_partition), not re-read |
-| FW-09 | The first copy of the partition table is damaged | assisted | [link](https://www.rodsbooks.com/gdisk/repairing.html), not re-read |
+| FW-08 | The EFI partition is missing, damaged, full or mounted in the wrong place | tested | [link](https://wiki.archlinux.org/title/EFI_system_partition), not re-read |
+| FW-09 | The first copy of the partition table is damaged | tested | [link](https://www.rodsbooks.com/gdisk/repairing.html), not re-read |
 
 ## FreeBSD
 
@@ -113,17 +113,17 @@ Made from `src/rescuekit/playbooks/` by `scripts/list_problems.py`. Do not edit 
 
 | | Problem | Support | Source |
 | --- | --- | --- | --- |
-| LX-01 | The root filesystem is not found | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
-| LX-02 | Kernel, modules and initramfs do not match | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
-| LX-03 | A mount in fstab stops the start | assisted | [link](https://wiki.archlinux.org/title/Fstab), not re-read |
+| LX-01 | The root filesystem is not found | tested | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-no-boot-dracut) |
+| LX-02 | Kernel, modules and initramfs do not match | tested | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
+| LX-03 | A mount in fstab stops the start | tested | [link](https://wiki.archlinux.org/title/Fstab), not re-read |
 | LX-04 | The encrypted disk does not open | assisted | [link](https://wiki.archlinux.org/title/Dm-crypt/Encrypting_an_entire_system), not re-read |
 | LX-05 | /boot, the EFI partition or /usr was not mounted during a repair | assisted | [link](https://wiki.archlinux.org/title/EFI_system_partition), not re-read |
 | LX-06 | After a rollback, kernel and root do not fit | assisted | [link](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
 | LX-07 | A virtual machine or disk was moved | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/linux-hyperv-issue), not re-read |
 | LX-08 | The root filesystem is on a network | diagnose | [link](https://wiki.archlinux.org/title/ISCSI/Boot), not re-read |
-| LX-09 | A part that every Linux needs is missing | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
+| LX-09 | A part that every Linux needs is missing | tested | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
 | LX-10 | A package update was interrupted | assisted | written for this tool |
-| LX-11 | System files are missing or empty | assisted | written for this tool |
+| LX-11 | System files are missing or empty | tested | written for this tool |
 | LX-12 | The system starts but a service or the desktop fails | diagnose | written for this tool |
 | LX-13 | A problem that this catalogue does not contain | diagnose | written for this tool |
 | LX-14 | A filesystem is full | diagnose | written for this tool |
@@ -181,7 +181,7 @@ Made from `src/rescuekit/playbooks/` by `scripts/list_problems.py`. Do not edit 
 | SUSE-02 | Changes vanish, or the system is read-only | diagnose | [link](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
 | SUSE-03 | Rollback is not possible | diagnose | [link](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
 | SUSE-04 | Rollback did not restore everything | diagnose | [link](https://doc.opensuse.org/documentation/leap/reference/html/book-reference/cha-snapper.html) |
-| SUSE-05 | GRUB's configuration is broken | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-vm-boot-error), not re-read |
+| SUSE-05 | GRUB's configuration is broken | tested | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/troubleshoot-vm-boot-error), not re-read |
 | SUSE-06 | Kernel and initramfs do not belong together | assisted | [link](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-machines/linux/kernel-related-boot-issues) |
 
 ## Windows

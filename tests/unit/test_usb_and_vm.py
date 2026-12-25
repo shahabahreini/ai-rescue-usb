@@ -116,3 +116,12 @@ def test_every_boot_fault_can_be_made():
                 assert f'"{name}":' in source
                 assert not system or f'"{system}":' in source
                 assert fault.is_healthy or fault.repairs
+
+
+def test_only_proven_repairs_are_called_tested():
+    from rescuebuild.vm.boot_faults import FAULTS
+    from rescuekit.playbooks import Support, all_playbooks
+
+    proven = {f.playbook for modes in FAULTS.values() for fs in modes.values() for f in fs}
+    tested = {b.id for b in all_playbooks().values() if b.support is Support.TESTED}
+    assert tested == proven - {""}

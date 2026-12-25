@@ -7,7 +7,8 @@ from rescuekit.playbooks import Support, all_playbooks
 
 TARGET = Path(__file__).parents[1] / "docs/startup-problems.md"
 MEANING = {
-    Support.TESTED: "found and repaired in virtual machines, and the system started afterwards",
+    Support.TESTED: "at least one form was found and repaired in a virtual machine, "
+    "and the system then started",
     Support.ASSISTED: "found or explained, with a repair that was not tested",
     Support.DIAGNOSE: "found or explained; you do the repair",
     Support.HANDOFF: "explained; the system's own recovery repairs it",

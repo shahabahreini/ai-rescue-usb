@@ -27,12 +27,13 @@ def _own_devices(serial: str) -> list[BlockDevice]:
     return [disk, *descendants(disk, devices)]
 
 
-def _titles(serial: str) -> list[str]:
+def _problems(serial: str) -> list[tuple[str, str]]:
+    """Title and playbook of everything that needs attention."""
     devices = _own_devices(serial)
     paths = {device.path for device in devices}
     findings = list(collect_systems(uefi=is_uefi(), devices=devices).findings)
     findings += [item for item in run_collector("boot").findings if paths & set(item.title.split())]
-    return [item.title for item in findings if item.severity is not Severity.INFO]
+    return [(item.title, item.playbook) for item in findings if item.severity is not Severity.INFO]
 
 
 def _values(serial: str) -> dict[str, str]:
@@ -76,11 +77,14 @@ def _unlock(serial: str, passphrase: str) -> None:
 
 def _check(step: dict[str, Any], approve: Approve, passphrase: str) -> str:
     _unlock(step["serial"], passphrase)
-    before = _titles(step["serial"])
+    before = _problems(step["serial"])
     if not step["finding"]:
         return f"reported {before}" if before else ""
-    if not any(step["finding"] in title for title in before):
+    playbooks = {book for title, book in before if step["finding"] in title}
+    if not playbooks:
         return f"not recognised, reported {before}"
+    if step["playbook"] not in playbooks:
+        return f"leads to {sorted(playbooks)} instead of {step['playbook']}"
     for repair in step["repairs"]:
         text = json.dumps(repair)
         for key, value in _values(step["serial"]).items():
@@ -88,7 +92,7 @@ def _check(step: dict[str, Any], approve: Approve, passphrase: str) -> str:
         status, output = approve(json.loads(text))
         if status is not ProposalStatus.DONE:
             return f"repair {repair.get('argv')}: {output[-700:]}"
-    after = _titles(step["serial"])
+    after = _problems(step["serial"])
     return f"still reported after the repair: {after}" if after else ""
 
 

@@ -4,8 +4,14 @@ import pytest
 
 from rescuekit.core.errors import RefusedError
 from rescuekit.core.models import DiskIdentity, ExtraMount, Proposal, ProposalKind
+from rescuekit.disks.devices import list_block_devices
 from rescuekit.playbooks import search
-from rescuekit.repair.safeguards import check_fits, check_linux_target, check_whole_disk
+from rescuekit.repair.safeguards import (
+    check_fits,
+    check_keeps_data,
+    check_linux_target,
+    check_whole_disk,
+)
 from rescuekit.systems.known import KnownSystem
 
 ESP = ("/dev/sda1", "", "/boot/efi")
@@ -81,3 +87,32 @@ def test_boot_loader_installers_need_the_whole_disk(name):
 )
 def test_a_few_words_find_a_playbook(words, expected):
     assert expected in [book.id for book in search(words)]
+
+
+@pytest.mark.parametrize(
+    ("target", "argv", "refused"),
+    [
+        ("/dev/sda", ["wipefs", "-a", "/dev/sda"], True),
+        ("/dev/sda2", ["mkfs.ext4", "/dev/sda2"], True),
+        ("/dev/sda", ["/usr/bin/sgdisk", "--zap-all", "/dev/sda"], True),
+        ("/dev/sda", ["dd", "if=/dev/zero", "of=/dev/sda"], True),
+        ("/dev/sda", ["sgdisk", "--move-second-header", "/dev/sda"], False),
+        ("/dev/sda2", ["e2fsck", "-p", "/dev/sda2"], False),
+    ],
+)
+def test_a_device_with_data_is_never_wiped(commands, target, argv, refused):
+    proposal = Proposal("1", "", ProposalKind.COMMAND, target, "x", (), tuple(argv))
+    if refused:
+        with pytest.raises(RefusedError, match="would erase what is on"):
+            check_keeps_data(proposal, list_block_devices())
+    else:
+        check_keeps_data(proposal, list_block_devices())
+
+
+def test_a_destroyed_partition_can_be_formatted(commands):
+    devices = [
+        replace(item, fstype="") if item.path == "/dev/sda1" else item
+        for item in list_block_devices()
+    ]
+    argv = ("mkfs.vfat", "-F", "32", "/dev/sda1")
+    check_keeps_data(Proposal("1", "", ProposalKind.COMMAND, "/dev/sda1", "x", (), argv), devices)
