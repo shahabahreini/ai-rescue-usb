@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """One typed definition of every build option."""
 
 from dataclasses import dataclass

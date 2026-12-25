@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Verified download of an agent.
 
 The vendor signs a manifest with the checksum of each binary. The signing key is accepted

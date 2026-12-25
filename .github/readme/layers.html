@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"><link rel="stylesheet" href="posters.css">
+<style>
+.path{position:absolute;left:48px;right:48px;top:172px;list-style:none}
+.path::before{content:"";position:absolute;left:21px;top:21px;bottom:31px;border-left:4px solid var(--yellow)}
+.path li{position:relative;display:grid;grid-template-columns:430px 1fr;gap:28px;align-items:center;height:66px;margin:0 0 10px 62px;padding:0 24px;background:var(--deep);font-size:22px;color:var(--soft)}
+.path li b{font:600 27px/1.1 var(--head)}
+.path li::before{content:"";position:absolute;left:-39px;top:31px;width:39px;border-top:4px solid var(--yellow)}
+.path .end{background:none;padding-left:0;height:46px;color:var(--soft)}
+.path .end::before{width:26px;top:21px}
+.path .end b{grid-column:1/-1}
+.path .you{background:var(--yellow);color:#000;height:84px}
+.path .you::before{top:40px}
+.path .you b{color:#000;font-size:33px}
+</style></head><body><main class="poster">
+<h1>What stands between an AI and your disk</h1>
+<p class="sub">The kernel and a root service enforce this. It does not depend on a prompt.</p>
+<ul class="path">
+<li class="end"><b>The assistant wants a repair</b></li>
+<li><b>An ordinary user account</b><span>It cannot open a disk or control a service.</span></li>
+<li><b>Read-only disks</b><span>Locked from the start, also a disk plugged in later.</span></li>
+<li><b>A fixed list of things to read</b><span>Password files and private keys are refused.</span></li>
+<li><b>Rules that refuse harmful repairs</b><span>Such as wiping a device that holds data.</span></li>
+<li class="you"><b>You type the disk’s ID</b><span>You see the exact command, the disk and the backup plan.</span></li>
+<li><b>Backup, then a sandbox</b><span>The command can open the approved disk and no other.</span></li>
+<li class="end"><b>The repair runs, and every disk is locked again</b></li>
+</ul>
+</main></body></html>

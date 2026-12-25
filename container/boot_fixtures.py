@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Installed systems, and copies of them that are broken in one way. Runs in the tools container.
 
 Usage: boot_fixtures.py NAME...

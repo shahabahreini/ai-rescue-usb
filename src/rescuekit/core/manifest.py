@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Reading what the build put into this image."""
 
 from rescuekit.core.jsonio import read_json

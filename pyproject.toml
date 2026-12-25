@@ -1,11 +1,19 @@
 [project]
 name = "rescue-usb"
 version = "0.1.0"
-description = "A bootable rescue USB with enforced disk protection and optional AI assistants"
+description = "A bootable USB stick that diagnoses a PC that does not start and repairs it after you approve"
 readme = "README.md"
 requires-python = ">=3.14"
 license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Shahab Bahreini" }]
+keywords = ["rescue-usb", "boot-repair", "grub", "initramfs", "linux", "ai-agents", "tui"]
 dependencies = ["textual>=8.2,<9"]
+
+[project.urls]
+Homepage = "https://shahabahreini.github.io/ai-rescue-usb/"
+Repository = "https://github.com/shahabahreini/ai-rescue-usb"
+Changelog = "https://github.com/shahabahreini/ai-rescue-usb/blob/main/CHANGELOG.md"
 
 [project.scripts]
 rescue-build = "rescuebuild.cli:main"
@@ -35,6 +43,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "PLR2004", "PLC0415", "PLR0911", "PLW1510"]
+"scripts/build_site.py" = ["E501"] # CSS and descriptions
 "src/*/cli.py" = ["PLC0415"] # commands load only what they need, so `rescue read` stays fast
 "**/tui/**" = ["RUF012"] # Textual declares BINDINGS and CSS as class attributes
 

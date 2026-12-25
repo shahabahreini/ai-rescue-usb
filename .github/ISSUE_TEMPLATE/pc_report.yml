@@ -1,0 +1,43 @@
+name: How it did on a real PC
+description: It worked, it did not start, or the diagnosis was wrong
+title: "PC report: "
+labels: [pc-report]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include passwords, keys or personal files. Read a diagnostic report before you attach it.
+  - type: input
+    id: pc
+    attributes:
+      label: PC
+      description: Maker and model, and whether it starts in UEFI or BIOS mode
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes:
+      label: Installed system
+      placeholder: Fedora 43, Btrfs, encrypted
+    validations: { required: true }
+  - type: input
+    id: image
+    attributes:
+      label: Image
+      description: The name of the ISO file, or the preset you built
+    validations: { required: true }
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - The stick did not start
+        - The fault was found and repaired
+        - The fault was found but not repaired
+        - The fault was not found, or the wrong one was named
+        - Something else
+    validations: { required: true }
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened
+      description: What the broken PC showed, what the stick reported, and what you did
+    validations: { required: true }

@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Refusing repairs that would report success and still leave the system broken.
 
 Each rule comes from a way in which the right command does harm on the wrong system. The rules

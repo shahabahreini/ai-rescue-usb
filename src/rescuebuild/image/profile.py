@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Turning releng plus this repository plus a config into a complete Archiso profile."""
 
 import json
@@ -207,6 +211,10 @@ def prepare_profile(
     _write_locale(airootfs, config)
     _write_remote_access(airootfs, config)
     write_runtime(project / "src/rescuekit", airootfs / "usr/local/lib/rescue/rescuekit.pyz")
+
+    for name in ("LICENSE", "NOTICE"):
+        text = (project / name).read_text("utf-8")
+        _write_text(airootfs, f"usr/share/licenses/rescue-usb/{name}", text)
 
     manifest = build_manifest(config, defaults)
     _write_text(airootfs, "etc/rescue/image.json", json.dumps(asdict(manifest), indent=2) + "\n")

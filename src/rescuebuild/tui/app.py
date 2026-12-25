@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """The builder: steps on the left, the form in the middle, a live summary on the right."""
 
 from dataclasses import replace

@@ -1,0 +1,23 @@
+/* The look of a PC before its system starts: console blue, white, yellow and cyan, double frames
+   and hard edges. The colours are CONSOLE_THEME in src/rescuekit/tui/theme.py. */
+:root {
+  --blue: #0000aa; --deep: #000078; --black: #000; --white: #fff; --soft: #c9cdf5;
+  --cyan: #55ffff; --yellow: #ffff55; --green: #55ff55;
+  --sans: "IBM Plex Sans", sans-serif; --head: "IBM Plex Sans Condensed", sans-serif;
+  --mono: "Fira Code", monospace;
+  --rh: 20px; /* height of one line of the console in a poster: 24.4 * 800 / 976 */
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 1280px; background: var(--blue); color: var(--white); font: 400 21px/1.38 var(--sans); overflow: hidden; }
+.poster { position: relative; width: 1280px; height: 100vh; padding: 46px 48px; }
+h1 { font: 700 54px/1.04 var(--head); letter-spacing: -.01em; }
+.sub { margin-top: 12px; font-size: 23px; color: var(--soft); max-width: 1000px; }
+b { font-weight: 600; color: var(--white); }
+code { font: 500 .92em var(--mono); color: var(--yellow); }
+.screen { position: relative; background: var(--black); outline: 2px solid var(--white); outline-offset: 5px; box-shadow: 22px 22px 0 -1px var(--deep); }
+.screen svg { display: block; width: 100%; height: auto; }
+.stage { position: absolute; left: 54px; bottom: 54px; width: 800px; }
+.notes { list-style: none; position: absolute; left: 100%; top: 0; width: 372px; margin-left: 5px; }
+.notes li { position: absolute; left: 0; width: 372px; padding-left: 58px; top: calc(var(--at) * var(--rh)); font-size: 20px; line-height: 1.34; color: var(--soft); }
+.notes li::before { content: ""; position: absolute; left: 0; top: 13px; width: 46px; border-top: 2px solid var(--yellow); }
+.notes b { display: block; font: 600 24px/1.15 var(--head); color: var(--white); }

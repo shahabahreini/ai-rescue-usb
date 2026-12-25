@@ -30,5 +30,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+          # The notes are the changelog's section of this version.
+          version=${GITHUB_REF_NAME#v}
+          awk -v head="## $version" '$0 == head {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
+          grep -q . notes.md
+          cat >> notes.md <<EOF
+
+          **Check the download:** \`sha256sum -c *.iso.sha256\`, or \`gh attestation verify *.iso --repo $GITHUB_REPOSITORY\`.
+          Source code of the included software: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/included-software.md
+          EOF
+          # A version below 1.0 is a pre-release: it was not tested on enough real PCs.
+          case $version in 0.*) early=--prerelease ;; *) early= ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "AI rescue USB $version" \
+            --notes-file notes.md $early \
             out/*.iso out/*.iso.sha256 out/*.packages.txt

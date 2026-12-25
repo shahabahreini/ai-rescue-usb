@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it.
+type: software
+title: AI rescue USB
+abstract: >-
+  A bootable USB stick that diagnoses a PC that does not start and repairs it only after a person approves
+  the exact command. AI assistants are optional and cannot write to a disk themselves.
+authors:
+  - given-names: Shahab
+    family-names: Bahreini
+    alias: shahabahreini
+version: 0.1.0
+license: GPL-3.0-or-later
+repository-code: https://github.com/shahabahreini/ai-rescue-usb
+url: https://shahabahreini.github.io/ai-rescue-usb/
+keywords: [rescue USB, boot repair, GRUB, Linux, AI agents]

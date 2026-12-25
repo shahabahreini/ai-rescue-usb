@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """API keys saved on the encrypted partition. Each agent only ever gets its own."""
 
 from rescuekit.agents.registry import AgentSpec

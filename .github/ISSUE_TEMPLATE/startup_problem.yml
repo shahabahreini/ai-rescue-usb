@@ -1,0 +1,25 @@
+name: A startup problem it should know
+description: A fault that is missing from the list
+labels: [startup-problem]
+body:
+  - type: input
+    id: system
+    attributes:
+      label: System and version
+    validations: { required: true }
+  - type: textarea
+    id: screen
+    attributes:
+      label: What the screen shows
+      description: The exact message, if there is one
+    validations: { required: true }
+  - type: textarea
+    id: fix
+    attributes:
+      label: What repairs it
+      description: Commands, if you know them
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: A link to documentation or a bug report

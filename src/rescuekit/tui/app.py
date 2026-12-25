@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """The boot menu: a status bar, the pages on the left and the open page on the right."""
 
 from datetime import UTC, datetime

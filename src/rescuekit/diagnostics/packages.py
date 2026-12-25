@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Damage that has no name: files that an installed package should have, and half-done updates.
 
 A power cut during an update leaves empty or missing files anywhere. The package database says

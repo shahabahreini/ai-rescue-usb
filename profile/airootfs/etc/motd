@@ -1,4 +1,5 @@
-AI rescue USB. All disks are read-only.
+AI rescue USB by Shahab Bahreini. All disks are read-only.
+https://github.com/shahabahreini/ai-rescue-usb  GPL-3.0-or-later, no warranty
 
   rescue init       open the rescue menu
   rescue diagnose   write a report without the menu

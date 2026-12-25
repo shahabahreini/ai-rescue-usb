@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """The agents this project knows. To add one, add an AgentSpec here and its policy file."""
 
 from dataclasses import dataclass

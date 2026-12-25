@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Write docs/startup-problems.md from the catalogue. A test fails if it is out of date."""
 
 from itertools import groupby

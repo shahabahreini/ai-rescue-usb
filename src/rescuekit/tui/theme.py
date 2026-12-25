@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Look shared by the boot menu and the image builder.
 
 A bare Linux console has 16 colours and few symbols. The console theme uses exactly its

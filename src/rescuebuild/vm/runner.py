@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """The VM test suites.
 
 `boot`   the image starts under UEFI and BIOS, gets an address and isolates the agent user

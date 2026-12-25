@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Finding every installed system, and putting its partitions together the way it does itself.
 
 A system can keep /boot, the EFI partition or /usr elsewhere, or live in a Btrfs subvolume. A

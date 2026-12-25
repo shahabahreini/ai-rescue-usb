@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Installed systems that do not start, the finding that must name the cause, and the repair.
 
 `container/boot_fixtures.py` makes and breaks the disks. In a repair, these stand for devices:

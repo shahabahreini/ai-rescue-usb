@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """The catalogue of known startup problems: how to recognise each one, and what to do.
 
 It is data, in the TOML files next to this one. To add a problem, add an entry to a file.

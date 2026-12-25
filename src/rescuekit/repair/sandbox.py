@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Running an approved command so that it can open only the devices it was approved for.
 
 A read-only flag does not bind root, so the command runs in its own systemd unit with a

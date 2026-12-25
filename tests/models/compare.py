@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Compare local models on simulated broken computers.
 
     uv run python tests/models/compare.py NAME=http://127.0.0.1:8080 ...

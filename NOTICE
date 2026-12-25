@@ -1,0 +1,27 @@
+AI rescue USB
+Copyright (C) 2026 Shahab Bahreini
+https://github.com/shahabahreini/ai-rescue-usb
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. It comes WITHOUT ANY WARRANTY. The file LICENSE
+has the full text.
+
+ADDITIONAL TERMS UNDER SECTION 7 OF THE LICENSE
+
+These terms apply to all files in this repository that do not name another author.
+
+1. Credit (section 7(b)). If you convey this program, a part of it, or a work based on it, in source
+   or in any other form, including an image or a USB stick, you must preserve this credit:
+
+       Based on AI rescue USB by Shahab Bahreini
+       https://github.com/shahabahreini/ai-rescue-usb
+
+   Keep it in this file, in the notices of the source files, and in the Appropriate Legal Notices
+   that the program displays. In the program these are the page "Shell, power" of the rescue menu
+   and the message shown when a shell opens.
+
+2. Origin (section 7(c)). You must not misrepresent where this program comes from. Mark modified
+   versions in a reasonable way as different from the original.
+
+An image also contains software by others under their own licences: see docs/included-software.md.

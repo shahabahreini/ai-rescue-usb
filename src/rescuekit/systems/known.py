@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """What the last diagnosis found. Selecting a system and checking a proposal both need it."""
 
 from dataclasses import asdict, dataclass

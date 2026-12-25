@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 import json
 import os
 import subprocess
@@ -181,3 +185,37 @@ def test_no_service_waits_for_a_network_at_startup(build):
 def test_services_that_cannot_work_here_are_masked():
     unit = ROOT / "profile/airootfs/etc/systemd/system/systemd-loop@.service"
     assert unit.readlink() == Path("/dev/null")
+
+
+def test_the_credit_is_in_the_image_and_on_the_screen(build):
+    from rescuekit.tui.views.system import CREDIT
+
+    airootfs = build(load_preset("standard")) / "airootfs"
+    notice = (airootfs / "usr/share/licenses/rescue-usb/NOTICE").read_text()
+    for text in (notice, CREDIT, (airootfs / "etc/motd").read_text()):
+        assert "Shahab Bahreini" in text
+        assert "https://github.com/shahabahreini/ai-rescue-usb" in text
+
+
+def test_every_source_file_names_the_licence_terms():
+    root = Path(__file__).parents[2]
+    for folder in ("src", "container", "scripts"):
+        for path in (root / folder).rglob("*.py"):
+            assert "see NOTICE" in path.read_text()[:300], path
+
+
+def test_the_website_builds_and_its_links_exist(tmp_path):
+    import runpy
+
+    site = runpy.run_path(str(ROOT / "scripts/build_site.py"))
+    pages = {page.path: site["render_page"](page, "0") for page in site["PAGES"]}
+    assert len(site["questions"]()) >= 5
+    for page in site["PAGES"]:
+        assert len(page.description) <= 200
+        assert pages[page.path].count("<h1>") == 1
+    # The titles promise a number of problems.
+    from rescuekit.playbooks import all_playbooks
+
+    count = str(len(all_playbooks()))
+    for name in ("README.md", "llms.txt", "CHANGELOG.md", "scripts/build_site.py"):
+        assert count in (ROOT / name).read_text(), name

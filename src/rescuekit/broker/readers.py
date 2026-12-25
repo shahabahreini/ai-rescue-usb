@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """The read operations an agent can ask for. There is no way to pass a shell string.
 
 To add an operation, write a function that validates its arguments and list it in

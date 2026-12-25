@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Checks that run inside a test VM on the released image.
 
 The scenario arrives as a systemd credential, so a normal boot never runs this.

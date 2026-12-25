@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """A menu made of plain text, for when the full one cannot start. Standard library only."""
 
 from collections.abc import Callable

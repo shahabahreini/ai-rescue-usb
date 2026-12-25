@@ -1,0 +1,27 @@
+# AI rescue USB
+
+> A bootable USB stick for a PC that no longer starts. It diagnoses the fault (GRUB, initramfs, fstab, UEFI entries, full or damaged filesystems) and repairs it only after a person approves the exact command. AI assistants (Codex, OpenCode, Claude Code or an offline model) are optional and cannot write to a disk themselves.
+
+- Status: early version. 20 of 114 known startup problems have repairs proven in virtual machines. Not yet tested on physical PCs.
+- Needs: a 64-bit Intel or AMD PC with Secure Boot turned off. An image can be built on Linux or macOS with uv and Docker or Podman.
+- Windows, macOS, FreeBSD and ChromeOS faults are explained, not repaired. It does not recover deleted files.
+- Licence: GPL-3.0-or-later. Whoever passes it on must keep the credit to Shahab Bahreini (see NOTICE). Based on Arch Linux, but not affiliated with it.
+
+## Use
+
+- [Overview and questions](https://raw.githubusercontent.com/shahabahreini/ai-rescue-usb/main/README.md): what it is, how to get it, limits
+- [User guide](https://raw.githubusercontent.com/shahabahreini/ai-rescue-usb/main/docs/user-guide.md): starting the stick, each page, failing disks, undoing a repair
+- [Startup problems](https://shahabahreini.github.io/ai-rescue-usb/startup-problems/): every known problem with its repair and level of support
+- [Releases](https://github.com/shahabahreini/ai-rescue-usb/releases): images to download
+
+## Develop
+
+- [Instructions for coding agents](https://raw.githubusercontent.com/shahabahreini/ai-rescue-usb/main/AGENTS.md): layout, checks and rules
+- [Architecture](https://raw.githubusercontent.com/shahabahreini/ai-rescue-usb/main/docs/architecture.md): security layers and where to add things
+- [Contributing](https://raw.githubusercontent.com/shahabahreini/ai-rescue-usb/main/CONTRIBUTING.md): reports and pull requests
+
+## Optional
+
+- [Everything in one file](https://shahabahreini.github.io/ai-rescue-usb/llms-full.txt): the documents above and all problems with their repairs
+- [Security](https://raw.githubusercontent.com/shahabahreini/ai-rescue-usb/main/SECURITY.md): how to report a weakness, and known limits
+- [Decisions](https://github.com/shahabahreini/ai-rescue-usb/tree/main/docs/decisions): what was tried and why

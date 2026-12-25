@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Disk discovery and write locks.
 
 Every disk is read-only by default: a udev rule locks each device as it appears, and

@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 from rescuekit.core.models import DiagnosticReport, Finding, ReportSection, Severity
 from rescuekit.core.text import human_size, show_command, visible
 from rescuekit.diagnostics.redaction import Redactor, redact_report

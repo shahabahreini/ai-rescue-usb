@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """Mounting filesystems of the broken computer without changing them.
 
 `ro` alone is not enough: ext4, XFS and Btrfs replay their journal on a read-only mount.

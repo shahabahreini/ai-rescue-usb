@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """What can be told about a Windows that does not start, without Windows.
 
 Repairs of BCD, NTFS and system files belong to Windows' own recovery. The findings give the

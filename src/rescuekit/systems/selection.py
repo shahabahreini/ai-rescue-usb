@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Shahab Bahreini
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms (credit and origin): see NOTICE
+
 """The system that the person or an assistant looks into. It is mounted read-only and complete."""
 
 from collections.abc import Iterator
