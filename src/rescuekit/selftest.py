@@ -255,8 +255,10 @@ def _agent_run(agent_id: str, url: str) -> tuple[list[str], dict[str, str]]:
         "settings": {"baseURL": url},
         "models": {"test": {"name": "Test"}},
     }
-    config = {"model": "selftest/test", "providers": {"selftest": provider_config}}
-    return ["run", "--standalone", "go"], {"OPENCODE_CONFIG_CONTENT": json.dumps(config)}
+    config = {"providers": {"selftest": provider_config}}
+    # The offline image names its own model in the managed settings, so a setting has no effect.
+    arguments = ["run", "--standalone", "--model", "selftest/test", "go"]
+    return arguments, {"OPENCODE_CONFIG_CONTENT": json.dumps(config)}
 
 
 def check_agent_policy(_scenario: dict[str, Any]) -> str:

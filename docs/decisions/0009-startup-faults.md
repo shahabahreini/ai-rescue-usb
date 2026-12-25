@@ -13,7 +13,15 @@ Every fault must pass four steps: the system does not start, the report names th
 playbook, the repair goes through the normal approval, and the system starts by itself without a warning.
 A healthy copy of each system must give no warning at all.
 
-RESULTS
+| Suite | Systems | UEFI | BIOS |
+| --- | --- | --- | --- |
+| `grub` | Arch Linux with GRUB | 11 of 11 | 13 of 13 |
+| `systems` | Fedora 43; Arch with Btrfs subvolumes, systemd-boot and Limine | 12 of 12 | |
+| `systems` | Debian, openSUSE Leap 16, Alpine; Arch with LUKS and LVM | | 10 of 10 |
+
+The numbers are broken systems that started again after the repair, on the `standard` image. The suites need
+about 25 GB of free space and one to two hours on a Mac, so they are not part of CI: the runners are
+too small. Run them before a release.
 
 **What the tests found that unit tests did not:**
 
@@ -23,6 +31,8 @@ RESULTS
   `/usr/sbin` and systemd searched the folders of the rescue system.
 - Healthy Fedora and openSUSE were reported as damaged because README files were missing.
 - Encrypted volumes stayed read-only after an approval.
+- In one of more than 20 starts, the rescue system got no network address. Eight repeated starts did
+  not show it again, and the cause is unknown. The self-test now records the network state.
 
 **Problems that the catalogue does not contain:** the report says so (LX-13), and gives the last start,
 the last package changes, damaged packages and the stages to work through. This helps a person or an
