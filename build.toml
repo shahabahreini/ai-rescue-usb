@@ -1,5 +1,5 @@
 # Defaults for every build. A user's own choices live in configs/*.toml.
-snapshot = "2026-12-23"        # Arch Linux Archive date; moved by .github/workflows/snapshot.yml
+snapshot = "2026-12-27"        # Arch Linux Archive date; moved by .github/workflows/snapshot.yml
 iso_name = "rescue-usb"
 iso_label_prefix = "RESCUE_"   # rescuekit.disks.devices looks for this label
 public_size_limit = 1_900_000_000  # GitHub refuses release files of 2 GiB and more
